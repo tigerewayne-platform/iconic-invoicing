@@ -83,6 +83,7 @@ export const settings = pgTable("settings", {
   depositPercent: integer("deposit_percent").notNull().default(50),
   quoteTerms: text("quote_terms").notNull().default(""),
   invoiceTerms: text("invoice_terms").notNull().default(""),
+  emailSignature: text("email_signature").notNull().default("Bookings Team"),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

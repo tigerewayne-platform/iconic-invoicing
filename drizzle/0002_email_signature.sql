@@ -1,0 +1,1 @@
+ALTER TABLE "settings" ADD COLUMN "email_signature" text DEFAULT 'Bookings Team' NOT NULL;

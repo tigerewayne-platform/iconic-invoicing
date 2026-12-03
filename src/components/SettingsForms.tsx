@@ -33,6 +33,19 @@ export function BusinessSettings({ st, admin }: { st: Settings; admin: boolean }
               <span className="label">Address</span>
               <textarea name="address" rows={2} className="input" defaultValue={st.address} />
             </label>
+            <label className="sm:col-span-2">
+              <span className="label">Email signature</span>
+              <textarea
+                name="emailSignature"
+                rows={2}
+                className="input"
+                defaultValue={st.emailSignature}
+                placeholder="Bookings Team"
+              />
+              <span className="mt-1 block text-xs text-mute">
+                Who the email is from, e.g. Bookings Team. Use more lines for a name and role. Every email ends with these next to your logo, with the trading name, phone, email, website and address above filled in automatically.
+              </span>
+            </label>
           </div>
         </section>
 
