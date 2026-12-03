@@ -17,7 +17,7 @@ const NAV = [
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 
-export function Sidebar({ userName }: { userName: string }) {
+export function Sidebar({ userName, newAccepted = 0 }: { userName: string; newAccepted?: number }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
   const active = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
@@ -35,7 +35,16 @@ export function Sidebar({ userName }: { userName: string }) {
         >
           <Icon size={16} strokeWidth={1.6} className={active(href) ? "text-brand" : "text-sand/70 group-hover:text-cream"} />
           {label}
-          {active(href) ? <span className="ml-auto h-1.5 w-1.5 rounded-full bg-brand" /> : null}
+          {href === "/quotes" && newAccepted > 0 ? (
+            <span
+              className="ml-auto rounded-full bg-brand px-2 py-0.5 text-[11px] font-semibold leading-none text-white"
+              title={`${newAccepted} quote${newAccepted === 1 ? "" : "s"} accepted by clients`}
+            >
+              {newAccepted}
+            </span>
+          ) : active(href) ? (
+            <span className="ml-auto h-1.5 w-1.5 rounded-full bg-brand" />
+          ) : null}
         </Link>
       ))}
     </nav>
@@ -60,8 +69,9 @@ export function Sidebar({ userName }: { userName: string }) {
         <Link href="/" className="flex items-center">
           <Image src="/brand/logo-reversed-for-dark-bg.png" alt="Iconic Stretch Tents" width={92} height={55} priority />
         </Link>
-        <button onClick={() => setOpen(true)} className="text-cream" aria-label="Open menu">
+        <button onClick={() => setOpen(true)} className="relative text-cream" aria-label={newAccepted > 0 ? `Open menu, ${newAccepted} new accepted quotes` : "Open menu"}>
           <Menu size={22} />
+          {newAccepted > 0 ? <span className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-brand ring-2 ring-ink" /> : null}
         </button>
       </header>
       {open ? (
