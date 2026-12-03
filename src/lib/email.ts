@@ -13,6 +13,8 @@ export function appUrl() {
 export async function sendEmail(opts: {
   to: string;
   cc?: string;
+  /** Send a hidden copy to the business inbox (EMAIL_BCC) so sent documents show up there. */
+  copyToInbox?: boolean;
   replyTo?: string;
   subject: string;
   text: string;
@@ -20,10 +22,14 @@ export async function sendEmail(opts: {
 }) {
   if (!emailConfigured()) throw new Error("Email isn't set up yet. Add RESEND_API_KEY and EMAIL_FROM.");
   const resend = new Resend(process.env.RESEND_API_KEY);
+  const to = opts.to.split(/[,;]\s*/).filter(Boolean);
+  const inbox = process.env.EMAIL_BCC?.trim();
+  const bcc = opts.copyToInbox && inbox && !to.some((t) => t.toLowerCase() === inbox.toLowerCase()) ? [inbox] : undefined;
   const { error } = await resend.emails.send({
     from: process.env.EMAIL_FROM!,
-    to: opts.to.split(/[,;]\s*/).filter(Boolean),
+    to,
     cc: opts.cc ? opts.cc.split(/[,;]\s*/).filter(Boolean) : undefined,
+    bcc,
     replyTo: opts.replyTo || undefined,
     subject: opts.subject,
     text: opts.text,

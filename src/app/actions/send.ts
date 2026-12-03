@@ -27,6 +27,7 @@ export async function emailDocument(_: FormState, fd: FormData): Promise<FormSta
     await sendEmail({
       to,
       cc: String(fd.get("cc") ?? "").trim(),
+      copyToInbox: true,
       replyTo: st.email,
       subject: String(fd.get("subject")),
       text: String(fd.get("body")),
@@ -51,6 +52,7 @@ export async function emailReceipt(_: FormState, fd: FormData): Promise<FormStat
     const pdf = await renderReceiptPdf(p, st);
     await sendEmail({
       to,
+      copyToInbox: true,
       replyTo: st.email,
       subject: String(fd.get("subject")),
       text: String(fd.get("body")),
