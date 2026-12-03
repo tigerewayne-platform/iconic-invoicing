@@ -106,6 +106,7 @@ export async function listDocuments(type: "quote" | "invoice", status?: string, 
     )
     .orderBy(desc(documents.issueDate), desc(documents.id));
   const withState = rows.map((r) => ({ ...r, state: displayStatus(r.doc) }));
+  if (status === "due-week" || status === "deposit-due") return withState.filter((r) => matchesMoneyFilter(status, r.doc));
   return status ? withState.filter((r) => r.state === status) : withState;
 }
 
@@ -294,4 +295,114 @@ export async function quoteConversion() {
            coalesce(sum(total), 0)::int as sent_value
     from documents where type = 'quote' and status <> 'draft' and issue_date >= ${from}`);
   return r;
+}
+
+/** What the client must have paid before the event: the deposit if one was asked for, otherwise the full total. */
+export function requiredBeforeEvent(d: Pick<Document, "total" | "depositPercent">) {
+  return d.depositPercent > 0 ? Math.round((d.total * d.depositPercent) / 100) : d.total;
+}
+
+export type EventTag = { tone: "red" | "amber" | "green"; label: string };
+export type OverviewAlert = { tone: "green" | "red" | "amber" | "grey"; text: string; href: string };
+
+/** Everything the Overview shows above the charts: alerts, the next 14 days and money to collect. */
+export async function overviewActions() {
+  const today = todayISO();
+  const in2 = addDays(today, 2);
+  const in7 = addDays(today, 7);
+  const in14 = addDays(today, 14);
+
+  const [rows, accepted] = await Promise.all([
+    db
+      .select({ doc: documents, client: clients })
+      .from(documents)
+      .innerJoin(clients, eq(clients.id, documents.clientId))
+      .where(
+        sql`(${documents.type} = 'invoice' and ${documents.status} in ('draft','sent','partially_paid','paid'))
+          or (${documents.type} = 'quote' and ${documents.status} in ('sent','accepted'))`,
+      ),
+    newAcceptances(),
+  ]);
+
+  const invoices = rows.filter((r) => r.doc.type === "invoice");
+  const quotes = rows.filter((r) => r.doc.type === "quote");
+  const open = invoices.filter((r) => ["sent", "partially_paid"].includes(r.doc.status));
+  const balance = (d: Document) => d.total - d.amountPaid;
+  const name = (c: { name: string; company: string }) => c.company || c.name;
+
+  // Next 14 days: invoiced events plus accepted quotes not yet invoiced.
+  const events = rows
+    .filter(
+      (r) =>
+        r.doc.eventDate &&
+        r.doc.eventDate >= today &&
+        r.doc.eventDate <= in14 &&
+        (r.doc.type === "invoice" || r.doc.status === "accepted"),
+    )
+    .sort((a, b) => (a.doc.eventDate! < b.doc.eventDate! ? -1 : 1))
+    .map((r) => {
+      let tag: EventTag;
+      if (r.doc.type === "quote") tag = { tone: "red", label: "Not invoiced" };
+      else if (r.doc.amountPaid >= r.doc.total) tag = { tone: "green", label: "Paid" };
+      else if (r.doc.amountPaid === 0) tag = { tone: "red", label: r.doc.depositPercent > 0 ? "Deposit due" : "Not paid" };
+      else if (r.doc.depositPercent > 0 && r.doc.amountPaid < requiredBeforeEvent(r.doc)) tag = { tone: "red", label: "Deposit due" };
+      else tag = { tone: "amber", label: `${formatRands(balance(r.doc))} balance` };
+      return { ...r, tag };
+    });
+
+  // Money to collect.
+  const overdue = open.filter((r) => r.doc.dueDate && r.doc.dueDate < today);
+  const dueWeek = open.filter((r) => r.doc.dueDate && r.doc.dueDate >= today && r.doc.dueDate <= in7);
+  const depositsUnpaid = open.filter((r) => r.doc.depositPercent > 0 && r.doc.amountPaid < requiredBeforeEvent(r.doc));
+  const acceptedQuotes = quotes.filter((r) => r.doc.status === "accepted");
+  const sum = (list: typeof rows, f: (d: Document) => number) => list.reduce((a, r) => a + f(r.doc), 0);
+  const money = {
+    overdue: { value: sum(overdue, balance), count: overdue.length },
+    dueWeek: { value: sum(dueWeek, balance), count: dueWeek.length },
+    depositsUnpaid: { value: sum(depositsUnpaid, (d) => requiredBeforeEvent(d) - d.amountPaid), count: depositsUnpaid.length },
+    acceptedNotInvoiced: { value: sum(acceptedQuotes, (d) => d.total), count: acceptedQuotes.length },
+  };
+
+  // Alerts, most urgent first. Each opens the one document, or a filtered list when there are several.
+  const alerts: OverviewAlert[] = [];
+  const href = (r: (typeof rows)[number]) => `/${r.doc.type === "quote" ? "quotes" : "invoices"}/${r.doc.id}`;
+
+  const atRisk = events.filter((e) => e.doc.eventDate! <= in7 && e.tag.tone === "red");
+  for (const e of atRisk) {
+    const days = Math.round((Date.parse(e.doc.eventDate!) - Date.parse(today)) / 86400000);
+    const when = days === 0 ? "today" : days === 1 ? "tomorrow" : `in ${days} days`;
+    const what = e.doc.type === "quote" ? "quote accepted but not invoiced" : e.tag.label === "Deposit due" ? "deposit not paid" : "not paid";
+    alerts.push({ tone: "red", text: `${name(e.client)}: event ${when}, ${what}`, href: href(e) });
+  }
+  for (const q of accepted) {
+    alerts.push({ tone: "green", text: `${q.client.company || q.client.name} accepted ${q.number} · ${formatRands(q.total)}`, href: `/quotes/${q.id}` });
+  }
+  if (overdue.length === 1) {
+    alerts.push({ tone: "amber", text: `${name(overdue[0].client)} is overdue · ${formatRands(money.overdue.value)}`, href: href(overdue[0]) });
+  } else if (overdue.length > 1) {
+    alerts.push({ tone: "amber", text: `${overdue.length} invoices overdue · ${formatRands(money.overdue.value)}`, href: "/invoices?status=overdue" });
+  }
+  const expiring = quotes.filter((r) => r.doc.status === "sent" && r.doc.dueDate && r.doc.dueDate >= today && r.doc.dueDate <= in2);
+  if (expiring.length === 1) {
+    const d = expiring[0].doc.dueDate === today ? "today" : expiring[0].doc.dueDate === addDays(today, 1) ? "tomorrow" : "in 2 days";
+    alerts.push({ tone: "grey", text: `${expiring[0].doc.number} for ${name(expiring[0].client)} expires ${d}`, href: href(expiring[0]) });
+  } else if (expiring.length > 1) {
+    alerts.push({ tone: "grey", text: `${expiring.length} quotes expire in the next 2 days`, href: "/quotes?status=sent" });
+  }
+
+  return { alerts, events, money };
+}
+
+/** Whole rands for compact labels, e.g. "R 2 522". */
+function formatRands(cents: number) {
+  return "R " + Math.round(cents / 100).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+}
+
+/** Extra invoice list filters used by the Overview's money links. */
+export function matchesMoneyFilter(filter: string, d: Document) {
+  const today = todayISO();
+  const isOpen = ["sent", "partially_paid"].includes(d.status);
+  if (filter === "due-week") return isOpen && !!d.dueDate && d.dueDate >= today && d.dueDate <= addDays(today, 7);
+  if (filter === "deposit-due") return isOpen && d.depositPercent > 0 && d.amountPaid < requiredBeforeEvent(d);
+  return false;
 }
