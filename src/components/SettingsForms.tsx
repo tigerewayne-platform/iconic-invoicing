@@ -27,11 +27,25 @@ export function BusinessSettings({ st, admin }: { st: Settings; admin: boolean }
             <In st={st} name="legalName" label="Registered name" placeholder="Iconic Stretch Tents (Pty) Ltd" />
             <In st={st} name="regNumber" label="Company reg. number" placeholder="2024/123456/07" />
             <In st={st} name="phone" label="Phone" />
+            <In st={st} name="whatsapp" label="WhatsApp number (shown in email signature)" placeholder="069 352 5115" />
             <In st={st} name="email" label="Accounts email (replies go here)" type="email" />
             <In st={st} name="website" label="Website" />
             <label className="sm:col-span-2">
               <span className="label">Address</span>
               <textarea name="address" rows={2} className="input" defaultValue={st.address} />
+            </label>
+            <label className="sm:col-span-2">
+              <span className="label">Email signature</span>
+              <textarea
+                name="emailSignature"
+                rows={2}
+                className="input"
+                defaultValue={st.emailSignature}
+                placeholder="Bookings Team"
+              />
+              <span className="mt-1 block text-xs text-mute">
+                Who the email is from, e.g. Bookings Team. Use more lines for a name and role. Every email ends with these next to your logo, with the trading name, phone, email, website and address above filled in automatically.
+              </span>
             </label>
           </div>
         </section>

@@ -26,7 +26,7 @@ ${link}
 Any questions, just reply to this email.
 
 Kind regards,
-${st.businessName}${st.phone ? `\n${st.phone}` : ""}`,
+${st.businessName}`,
     };
   }
   const balance = doc.total - doc.amountPaid;
@@ -46,7 +46,7 @@ View or download it online:
 ${link}
 
 Kind regards,
-${st.businessName}${st.phone ? `\n${st.phone}` : ""}`,
+${st.businessName}`,
   };
 }
 
@@ -63,7 +63,7 @@ View or download it online:
 ${link}
 
 Kind regards,
-${st.businessName}${st.phone ? `\n${st.phone}` : ""}`,
+${st.businessName}`,
   };
 }
 

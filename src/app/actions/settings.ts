@@ -47,6 +47,8 @@ export async function saveSettings(_: FormState, fd: FormData): Promise<FormStat
       depositPercent: n("depositPercent", 50),
       quoteTerms: s("quoteTerms"),
       invoiceTerms: s("invoiceTerms"),
+      emailSignature: s("emailSignature"),
+      whatsapp: s("whatsapp"),
       updatedAt: new Date(),
     })
     .where(eq(settings.id, 1));
