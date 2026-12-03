@@ -37,7 +37,7 @@ export function SendPanel({
   };
 
   return (
-    <section className="card p-5">
+    <section id="send" className="card scroll-mt-20 p-5">
       <h3 className="mb-3 font-serif text-lg font-semibold text-ink">Send to client</h3>
       <div className="grid grid-cols-1 gap-2">
         <button type="button" className="btn-dark w-full" onClick={() => setOpen((o) => !o)}>

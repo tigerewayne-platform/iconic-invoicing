@@ -57,7 +57,7 @@ export async function DocumentList({ type, status, q }: { type: "quote" | "invoi
               <Link
                 key={v}
                 href={`${base}${sp.size ? "?" + sp : ""}`}
-                className={`shrink-0 rounded-full px-3 py-1.5 text-xs transition ${
+                className={`shrink-0 rounded-full px-3.5 py-2 text-xs transition sm:px-3 sm:py-1.5 ${
                   on ? "bg-ink text-cream" : "bg-white text-mute ring-1 ring-line hover:text-ink"
                 }`}
               >
@@ -87,7 +87,30 @@ export async function DocumentList({ type, status, q }: { type: "quote" | "invoi
         />
       ) : (
         <>
-          <div className="card overflow-hidden">
+          {/* Phones: tappable cards */}
+          <ul className="card divide-y divide-line/70 overflow-hidden sm:hidden">
+            {rows.map(({ doc, client, state }) => (
+              <li key={doc.id}>
+                <Link href={`${base}/${doc.id}`} className="flex items-start gap-3 px-4 py-3.5 active:bg-paper">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-medium text-ink">{client.company || client.name}</p>
+                    <p className="truncate text-xs text-mute">
+                      {[doc.number, doc.eventType, doc.eventDate ? formatDate(doc.eventDate) : ""].filter(Boolean).join(" · ")}
+                    </p>
+                  </div>
+                  <div className="shrink-0 text-right">
+                    <p className="text-sm font-medium text-ink">
+                      {type === "invoice" && doc.status !== "void" && doc.amountPaid > 0 ? formatZAR(doc.total - doc.amountPaid) : formatZAR(doc.total)}
+                    </p>
+                    <div className="mt-1">
+                      <StatusBadge status={state} />
+                    </div>
+                  </div>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <div className="card hidden overflow-hidden sm:block">
             <div className="overflow-x-auto">
               <table className="table-base">
                 <thead>

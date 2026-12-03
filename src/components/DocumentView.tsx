@@ -56,6 +56,15 @@ export async function DocumentView({ id, type }: { id: number; type: "quote" | "
     suggested.push({ label: "Full balance", amount: centsToInput(balance) });
   }
 
+  const canConvert = isQuote && doc.status !== "converted" && doc.status !== "declined";
+  const canPay = !isQuote && doc.status !== "void" && balance > 0;
+  const canSend = doc.status !== "void" && doc.status !== "converted";
+  const quick = [
+    canConvert ? { href: "#convert", label: "Convert to invoice", primary: doc.status === "accepted" } : null,
+    canPay ? { href: "#pay", label: "Record payment", primary: true } : null,
+    canSend ? { href: "#send", label: "Send", primary: false } : null,
+  ].filter((x): x is { href: string; label: string; primary: boolean } => Boolean(x));
+
   return (
     <>
       <PageHeader
@@ -88,6 +97,17 @@ export async function DocumentView({ id, type }: { id: number; type: "quote" | "
           </>
         }
       />
+
+      {/* Phones: jump straight to the action you came for */}
+      {quick.length ? (
+        <div className="-mt-2 mb-5 grid gap-2 lg:hidden" style={{ gridTemplateColumns: `repeat(${quick.length}, minmax(0, 1fr))` }}>
+          {quick.map((q) => (
+            <a key={q.href} href={q.href} className={q.primary ? "btn-primary py-3" : "btn-dark py-3"}>
+              {q.label}
+            </a>
+          ))}
+        </div>
+      ) : null}
 
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="min-w-0 space-y-6 lg:col-span-2">
@@ -127,7 +147,21 @@ export async function DocumentView({ id, type }: { id: number; type: "quote" | "
                 ) : null}
               </div>
             </div>
-            <div className="overflow-x-auto">
+            <ul className="divide-y divide-line/70 sm:hidden">
+              {doc.lines.map((l) => (
+                <li key={l.id} className="flex gap-3 px-5 py-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="font-medium text-ink">{l.description}</p>
+                    {l.details ? <p className="mt-0.5 text-xs text-mute">{l.details}</p> : null}
+                    <p className="mt-0.5 text-xs text-mute">
+                      {l.quantity} {l.unit !== "each" ? l.unit : ""} × {formatZAR(l.unitPrice)}
+                    </p>
+                  </div>
+                  <p className="shrink-0 text-sm text-ink">{formatZAR(l.lineTotal)}</p>
+                </li>
+              ))}
+            </ul>
+            <div className="hidden overflow-x-auto sm:block">
               <table className="table-base">
                 <thead>
                   <tr>
@@ -237,8 +271,8 @@ export async function DocumentView({ id, type }: { id: number; type: "quote" | "
 
         {/* Side panel */}
         <div className="min-w-0 space-y-4">
-          {isQuote && doc.status !== "converted" && doc.status !== "declined" ? (
-            <section className={`card p-5 ${doc.status === "accepted" ? "ring-2 ring-emerald-500/40" : ""}`}>
+          {canConvert ? (
+            <section id="convert" className={`card scroll-mt-20 p-5 ${doc.status === "accepted" ? "ring-2 ring-emerald-500/40" : ""}`}>
               <h3 className="font-serif text-lg font-semibold text-ink">
                 {doc.status === "accepted" ? "Accepted, create the invoice" : "Turn into an invoice"}
               </h3>
@@ -276,14 +310,14 @@ export async function DocumentView({ id, type }: { id: number; type: "quote" | "
             <ConvertedLink quoteId={doc.id} />
           ) : null}
 
-          {!isQuote && doc.status !== "void" && balance > 0 ? (
-            <section className="card p-5">
+          {canPay ? (
+            <section id="pay" className="card scroll-mt-20 p-5">
               <h3 className="mb-3 font-serif text-lg font-semibold text-ink">Record a payment</h3>
               <PaymentForm invoiceId={doc.id} suggested={suggested} today={todayISO()} />
             </section>
           ) : null}
 
-          {doc.status !== "void" && doc.status !== "converted" ? (
+          {canSend ? (
             <SendPanel
               kind="doc"
               id={doc.id}

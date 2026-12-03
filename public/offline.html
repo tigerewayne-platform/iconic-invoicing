@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en-ZA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0D0D0D">
+<title>Offline · Iconic Billing</title>
+<style>
+  html,body{margin:0;height:100%;background:#0D0D0D;color:#F5F2ED;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+  main{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:calc(24px + env(safe-area-inset-top)) 28px calc(24px + env(safe-area-inset-bottom));box-sizing:border-box}
+  img{width:150px;height:auto;margin-bottom:36px}
+  h1{font-family:Georgia,serif;font-weight:600;font-size:30px;margin:0 0 8px}
+  p{color:#A39E93;font-size:15px;line-height:1.5;max-width:320px;margin:0}
+  button{margin-top:28px;background:#FC0101;color:#fff;border:0;border-radius:8px;padding:14px 28px;font-size:16px;font-weight:500}
+</style>
+</head>
+<body>
+<main>
+  <img src="/brand/logo-reversed-for-dark-bg.png" alt="Iconic Stretch Tents">
+  <h1>No signal right now</h1>
+  <p>Quotes and invoices load live so the numbers are always right. Move to better signal or Wi-Fi and try again.</p>
+  <button onclick="location.reload()">Try again</button>
+</main>
+<script>addEventListener("online",()=>location.reload())</script>
+</body>
+</html>

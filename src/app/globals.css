@@ -28,6 +28,11 @@
     letter-spacing: -0.01em;
   }
   ::selection { background: #FC010133; }
+  body { -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
+  /* iPhone zooms into any field under 16px. Keep fields at 16px on phones so the screen stays put while typing. */
+  @media (max-width: 639px) {
+    input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 16px !important; }
+  }
 }
 
 @utility input {
@@ -37,7 +42,7 @@
   @apply mb-1.5 block text-[10px] font-medium uppercase tracking-[0.18em] text-mute;
 }
 @utility btn {
-  @apply inline-flex items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-medium whitespace-nowrap transition disabled:cursor-not-allowed disabled:opacity-50;
+  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-4 py-2 text-sm sm:min-h-0 font-medium whitespace-nowrap transition disabled:cursor-not-allowed disabled:opacity-50;
 }
 @utility btn-primary { @apply btn bg-brand text-white hover:bg-brand-dark; }
 @utility btn-dark { @apply btn bg-ink text-cream hover:bg-panel-2; }

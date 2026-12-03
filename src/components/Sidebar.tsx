@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { FileText, Home, LogOut, Menu, Package, Receipt, Settings, Users, X, FileSignature } from "lucide-react";
+import { FileText, Home, LogOut, Menu, Package, Plus, Receipt, Settings, Users, X, FileSignature } from "lucide-react";
 import { logout } from "@/app/actions/auth";
 
 const NAV = [
@@ -17,10 +17,33 @@ const NAV = [
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 
+const TABS = [
+  { href: "/", label: "Home", icon: Home },
+  { href: "/quotes", label: "Quotes", icon: FileSignature },
+  { href: "/invoices", label: "Invoices", icon: FileText },
+];
+
 export function Sidebar({ userName, newAccepted = 0 }: { userName: string; newAccepted?: number }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
   const active = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
+  const editing = /\/(new|edit)$/.test(path) && /^\/(quotes|invoices)\//.test(path);
+
+  const tab = ({ href, label, icon: Icon }: (typeof TABS)[number]) => (
+    <Link
+      key={href}
+      href={href}
+      className={`relative flex h-16 flex-col items-center justify-center gap-1 text-[11px] ${active(href) ? "text-cream" : "text-sand"}`}
+    >
+      <Icon size={21} strokeWidth={1.7} className={active(href) ? "text-brand" : ""} />
+      {label}
+      {href === "/quotes" && newAccepted > 0 ? (
+        <span className="absolute right-[22%] top-2 min-w-[18px] rounded-full bg-brand px-1 text-center text-[10px] font-semibold leading-[18px] text-white">
+          {newAccepted}
+        </span>
+      ) : null}
+    </Link>
+  );
 
   const nav = (
     <nav className="flex flex-1 flex-col gap-0.5 px-3">
@@ -29,7 +52,7 @@ export function Sidebar({ userName, newAccepted = 0 }: { userName: string; newAc
           key={href}
           href={href}
           onClick={() => setOpen(false)}
-          className={`group flex items-center gap-3 rounded-md px-3 py-2.5 text-sm transition ${
+          className={`group flex items-center gap-3 rounded-md px-3 py-3 text-sm transition lg:py-2.5 ${
             active(href) ? "bg-white/[0.06] text-cream" : "text-sand hover:bg-white/[0.03] hover:text-cream"
           }`}
         >
@@ -64,20 +87,43 @@ export function Sidebar({ userName, newAccepted = 0 }: { userName: string; newAc
 
   return (
     <>
-      {/* Mobile top bar */}
-      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-white/[0.06] bg-ink px-4 py-3 lg:hidden">
+      {/* Mobile top bar: logo only, the menu lives in the bottom bar within thumb reach */}
+      <header className="sticky top-0 z-30 flex items-center justify-center border-b border-white/[0.06] bg-ink px-4 pb-2.5 pt-[calc(0.625rem+env(safe-area-inset-top))] lg:hidden">
         <Link href="/" className="flex items-center">
-          <Image src="/brand/logo-reversed-for-dark-bg.png" alt="Iconic Stretch Tents" width={92} height={55} priority />
+          <Image src="/brand/logo-reversed-for-dark-bg.png" alt="Iconic Stretch Tents" width={80} height={48} priority />
         </Link>
-        <button onClick={() => setOpen(true)} className="relative text-cream" aria-label={newAccepted > 0 ? `Open menu, ${newAccepted} new accepted quotes` : "Open menu"}>
-          <Menu size={22} />
-          {newAccepted > 0 ? <span className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-brand ring-2 ring-ink" /> : null}
-        </button>
       </header>
+      {/* Mobile bottom tab bar, hidden while editing a quote or invoice so the Save bar owns the bottom */}
+      {editing ? null : (
+        <nav
+          aria-label="Main"
+          className="fixed inset-x-0 bottom-0 z-30 border-t border-white/[0.08] bg-ink/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
+        >
+          <div className="mx-auto grid max-w-md grid-cols-5 items-end">
+            {tab(TABS[0])}
+            {tab(TABS[1])}
+            <Link href="/quotes/new" className="flex h-16 flex-col items-center justify-center" aria-label="New quote">
+              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-brand text-white shadow-lg shadow-brand/30 active:scale-95">
+                <Plus size={24} strokeWidth={2.2} />
+              </span>
+            </Link>
+            {tab(TABS[2])}
+            <button
+              type="button"
+              onClick={() => setOpen(true)}
+              className="flex h-16 flex-col items-center justify-center gap-1 text-[11px] text-sand"
+              aria-label="More"
+            >
+              <Menu size={21} strokeWidth={1.7} />
+              More
+            </button>
+          </div>
+        </nav>
+      )}
       {open ? (
         <div className="fixed inset-0 z-40 lg:hidden">
           <div className="absolute inset-0 bg-black/60" onClick={() => setOpen(false)} />
-          <aside className="absolute inset-y-0 left-0 flex w-72 flex-col bg-ink">
+          <aside className="absolute inset-y-0 left-0 flex w-72 flex-col bg-ink pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]">
             <div className="flex items-center justify-between px-6 py-5">
               <Image src="/brand/logo-reversed-for-dark-bg.png" alt="Iconic Stretch Tents" width={110} height={66} />
               <button onClick={() => setOpen(false)} className="text-sand" aria-label="Close menu">

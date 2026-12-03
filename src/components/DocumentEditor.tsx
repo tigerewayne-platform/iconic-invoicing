@@ -274,30 +274,31 @@ export function DocumentEditor({
                   onChange={(e) => setLine(i, { unitPrice: e.target.value })}
                 />
               </label>
-              <div className="flex items-center justify-end md:h-[38px]">
+              <div className="flex items-center justify-between md:h-[38px] md:justify-end">
+                <span className="label mb-0 md:hidden">Amount</span>
                 <span className="text-sm font-medium text-ink">{formatZAR(totals.lineTotals[i] ?? 0)}</span>
               </div>
-              <div className="col-span-2 flex justify-end gap-1 md:col-span-1 md:h-[38px] md:items-center">
-                <button type="button" className="p-1 text-sand hover:text-ink" onClick={() => move(i, -1)} aria-label="Move up">
-                  <ArrowUp size={14} />
+              <div className="col-span-2 -my-2 flex justify-end gap-1 md:col-span-1 md:my-0 md:h-[38px] md:items-center">
+                <button type="button" className="p-2.5 text-sand hover:text-ink md:p-1" onClick={() => move(i, -1)} aria-label="Move up">
+                  <ArrowUp size={16} />
                 </button>
-                <button type="button" className="p-1 text-sand hover:text-ink" onClick={() => move(i, 1)} aria-label="Move down">
-                  <ArrowDown size={14} />
+                <button type="button" className="p-2.5 text-sand hover:text-ink md:p-1" onClick={() => move(i, 1)} aria-label="Move down">
+                  <ArrowDown size={16} />
                 </button>
                 <button
                   type="button"
-                  className="p-1 text-sand hover:text-brand"
+                  className="p-2.5 text-sand hover:text-brand md:p-1"
                   onClick={() => setLines((ls) => (ls.length > 1 ? ls.filter((_, j) => j !== i) : [blankLine()]))}
                   aria-label="Remove line"
                 >
-                  <Trash2 size={14} />
+                  <Trash2 size={16} />
                 </button>
               </div>
             </li>
           ))}
         </ul>
         <div className="border-t border-line px-5 py-3">
-          <button type="button" className="btn-quiet px-0" onClick={() => setLines((ls) => [...ls, blankLine()])}>
+          <button type="button" className="btn-quiet px-0 py-3 sm:py-2" onClick={() => setLines((ls) => [...ls, blankLine()])}>
             <Plus size={14} /> Add blank line
           </button>
         </div>
@@ -367,11 +368,11 @@ export function DocumentEditor({
         </section>
       </div>
 
-      <div className="sticky bottom-0 -mx-4 flex items-center justify-end gap-3 border-t border-line bg-paper/95 px-4 py-4 backdrop-blur sm:mx-0 sm:rounded-xl sm:border sm:px-5">
+      <div className="sticky bottom-0 -mx-4 flex items-center justify-end gap-3 border-t border-line bg-paper/95 px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-4 backdrop-blur sm:mx-0 sm:rounded-xl sm:border sm:px-5 sm:pb-4">
         <div className="mr-auto">
           <FormMessage state={state} />
         </div>
-        <SubmitButton pendingText="Saving…">{f.id ? "Save changes" : `Save ${type}`}</SubmitButton>
+        <SubmitButton className="btn-primary px-6 py-3 sm:py-2" pendingText="Saving…">{f.id ? "Save changes" : `Save ${type}`}</SubmitButton>
       </div>
     </form>
   );
