@@ -27,6 +27,7 @@ export function BusinessSettings({ st, admin }: { st: Settings; admin: boolean }
             <In st={st} name="legalName" label="Registered name" placeholder="Iconic Stretch Tents (Pty) Ltd" />
             <In st={st} name="regNumber" label="Company reg. number" placeholder="2024/123456/07" />
             <In st={st} name="phone" label="Phone" />
+            <In st={st} name="whatsapp" label="WhatsApp number (shown in email signature)" placeholder="069 352 5115" />
             <In st={st} name="email" label="Accounts email (replies go here)" type="email" />
             <In st={st} name="website" label="Website" />
             <label className="sm:col-span-2">

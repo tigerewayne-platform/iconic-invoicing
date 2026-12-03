@@ -84,6 +84,7 @@ export const settings = pgTable("settings", {
   quoteTerms: text("quote_terms").notNull().default(""),
   invoiceTerms: text("invoice_terms").notNull().default(""),
   emailSignature: text("email_signature").notNull().default("Bookings Team"),
+  whatsapp: text("whatsapp").notNull().default(""),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

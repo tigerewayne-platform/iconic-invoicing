@@ -36,9 +36,16 @@ function websiteHref(site: string) {
   return /^https?:\/\//i.test(site) ? site : `https://${site}`;
 }
 
+function digits(n: string) {
+  const d = n.replace(/\D/g, "");
+  return d.startsWith("0") ? "27" + d.slice(1) : d;
+}
+
 function contactLines(st: Settings) {
   const out: { text: string; href?: string }[] = [];
-  if (st.phone) out.push({ text: st.phone, href: `tel:${st.phone.replace(/[^\d+]/g, "")}` });
+  const wa = st.whatsapp?.trim() ?? "";
+  if (wa) out.push({ text: `WhatsApp ${wa}`, href: `https://wa.me/${digits(wa)}` });
+  if (st.phone && (!wa || digits(st.phone) !== digits(wa))) out.push({ text: st.phone, href: `tel:${st.phone.replace(/[^\d+]/g, "")}` });
   const email = st.email || process.env.EMAIL_FROM?.match(/<([^>]+)>/)?.[1] || "";
   if (email) out.push({ text: email, href: `mailto:${email}` });
   if (st.website) out.push({ text: st.website.replace(/^https?:\/\//i, ""), href: websiteHref(st.website) });

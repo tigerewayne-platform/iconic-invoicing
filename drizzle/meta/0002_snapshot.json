@@ -1,5 +1,5 @@
 {
-  "id": "8006c04d-9cc4-4dda-9a73-31809a1af768",
+  "id": "f0e3b185-fa0a-4f22-8841-2bdad345d0cc",
   "prevId": "00f59c31-bfca-4233-8545-7b4bdbb380cb",
   "version": "7",
   "dialect": "postgresql",
@@ -1060,6 +1060,13 @@
           "primaryKey": false,
           "notNull": true,
           "default": "'Bookings Team'"
+        },
+        "whatsapp": {
+          "name": "whatsapp",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
         },
         "updated_at": {
           "name": "updated_at",
