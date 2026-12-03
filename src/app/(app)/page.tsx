@@ -1,11 +1,12 @@
 import Link from "next/link";
-import { Plus } from "lucide-react";
+import { CheckCircle2, Plus } from "lucide-react";
 import {
   bookedByEventMonth,
   cashByMonth,
   dashboardStats,
   displayStatus,
   listDocuments,
+  newAcceptances,
   quoteConversion,
   receivablesAging,
   upcomingEvents,
@@ -19,7 +20,7 @@ import { requireUser } from "@/lib/auth";
 
 export default async function Dashboard() {
   const user = await requireUser();
-  const [stats, events, invoices, quotes, cash, booked, aging, conv] = await Promise.all([
+  const [stats, events, invoices, quotes, cash, booked, aging, conv, accepted] = await Promise.all([
     dashboardStats(),
     upcomingEvents(),
     listDocuments("invoice"),
@@ -28,6 +29,7 @@ export default async function Dashboard() {
     bookedByEventMonth(),
     receivablesAging(),
     quoteConversion(),
+    newAcceptances(),
   ]);
   const cashTotal = cash.reduce((a, p) => a + p.value, 0);
   const bestCash = cash.reduce((a, p) => (p.value > a.value ? p : a), cash[0]);
@@ -58,6 +60,30 @@ export default async function Dashboard() {
           </>
         }
       />
+      {accepted.length > 0 ? (
+        <section className="mb-6 rounded-lg border border-emerald-200 bg-emerald-50 p-4 sm:p-5">
+          <h2 className="flex items-center gap-2 text-sm font-semibold text-emerald-900">
+            <CheckCircle2 size={17} className="text-emerald-600" />
+            {accepted.length === 1 ? "A client accepted a quote" : `${accepted.length} clients accepted quotes`}
+          </h2>
+          <ul className="mt-3 divide-y divide-emerald-200/70">
+            {accepted.map((q) => (
+              <li key={q.id}>
+                <Link href={`/quotes/${q.id}`} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm hover:underline">
+                  <span className="text-ink">
+                    <span className="font-medium">{q.client.name}</span> accepted {q.number}
+                    {q.eventDate ? <span className="text-mute"> · event {formatDate(q.eventDate)}</span> : null}
+                  </span>
+                  <span className="font-medium text-ink">
+                    {formatZAR(q.total)} <span className="ml-2 text-xs font-normal text-emerald-700">Open and invoice →</span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
         <Stat label="Outstanding" value={rands(stats.outstanding)} sub="Unpaid on sent invoices" />
         <Stat

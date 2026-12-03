@@ -1,6 +1,6 @@
 import "server-only";
 import { randomBytes } from "crypto";
-import { and, asc, desc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
   activity,
@@ -61,6 +61,22 @@ export async function getDocument(id: number) {
   });
 }
 export type FullDocument = NonNullable<Awaited<ReturnType<typeof getDocument>>>;
+
+/** Quotes clients accepted online that nobody has opened yet. */
+export async function newAcceptances() {
+  return db.query.documents.findMany({
+    where: and(eq(documents.type, "quote"), isNotNull(documents.acceptedAt), isNull(documents.acceptedSeenAt)),
+    with: { client: true },
+    orderBy: [desc(documents.acceptedAt)],
+  });
+}
+
+export async function markAcceptanceSeen(id: number) {
+  await db
+    .update(documents)
+    .set({ acceptedSeenAt: new Date() })
+    .where(and(eq(documents.id, id), isNotNull(documents.acceptedAt), isNull(documents.acceptedSeenAt)));
+}
 
 export async function getDocumentByToken(token: string) {
   const d = await db.query.documents.findFirst({ where: eq(documents.publicToken, token) });

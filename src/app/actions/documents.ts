@@ -175,7 +175,7 @@ export async function setStatus(fd: FormData) {
       status,
       updatedAt: new Date(),
       ...(status === "sent" && !doc.sentAt ? { sentAt: new Date() } : {}),
-      ...(status === "accepted" ? { acceptedAt: new Date(), acceptedBy: `${user.name} (staff)` } : {}),
+      ...(status === "accepted" ? { acceptedAt: new Date(), acceptedBy: `${user.name} (staff)`, acceptedSeenAt: new Date() } : {}),
     })
     .where(eq(documents.id, id));
   const label: Record<string, string> = {
@@ -238,7 +238,7 @@ export async function convertToInvoice(fd: FormData) {
       .set({
         status: "converted",
         updatedAt: new Date(),
-        ...(quote.acceptedAt ? {} : { acceptedAt: new Date(), acceptedBy: `${user.name} (staff)` }),
+        ...(quote.acceptedAt ? {} : { acceptedAt: new Date(), acceptedBy: `${user.name} (staff)`, acceptedSeenAt: new Date() }),
       })
       .where(eq(documents.id, quote.id));
     return inv.id;

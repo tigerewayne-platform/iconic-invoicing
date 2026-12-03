@@ -5,7 +5,7 @@ import { db } from "@/db";
 import { documents } from "@/db/schema";
 import { Copy, Download, Eye, Pencil } from "lucide-react";
 import { convertToInvoice, deleteQuote, duplicateDocument, setStatus } from "@/app/actions/documents";
-import { displayStatus, getDocument, getSettings } from "@/lib/data";
+import { displayStatus, getDocument, getSettings, markAcceptanceSeen } from "@/lib/data";
 import { formatDate, todayISO } from "@/lib/dates";
 import { appUrl, emailConfigured } from "@/lib/email";
 import { documentMessage, whatsappLink } from "@/lib/messages";
@@ -32,6 +32,7 @@ function StatusButton({ id, status, label, className = "btn-ghost" }: { id: numb
 export async function DocumentView({ id, type }: { id: number; type: "quote" | "invoice" }) {
   const [doc, st] = await Promise.all([getDocument(id), getSettings()]);
   if (!doc || doc.type !== type) notFound();
+  if (doc.acceptedAt && !doc.acceptedSeenAt) await markAcceptanceSeen(doc.id);
   const isQuote = type === "quote";
   const base = isQuote ? "/quotes" : "/invoices";
   const state = displayStatus(doc);

@@ -150,6 +150,8 @@ export const documents = pgTable(
     sentAt: timestamp("sent_at", { withTimezone: true }),
     acceptedAt: timestamp("accepted_at", { withTimezone: true }),
     acceptedBy: text("accepted_by").notNull().default(""),
+    /** When staff first opened a quote the client accepted online. Null = new, shows as an alert. */
+    acceptedSeenAt: timestamp("accepted_seen_at", { withTimezone: true }),
     createdById: integer("created_by_id").references(() => users.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
