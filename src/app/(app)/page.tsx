@@ -1,15 +1,14 @@
 import Link from "next/link";
-import { CheckCircle2, Plus } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Clock, Hourglass, Plus } from "lucide-react";
 import {
   bookedByEventMonth,
   cashByMonth,
   dashboardStats,
   displayStatus,
   listDocuments,
-  newAcceptances,
+  overviewActions,
   quoteConversion,
   receivablesAging,
-  upcomingEvents,
 } from "@/lib/data";
 import { BarList, ChartCard, ColumnChart, rands } from "@/components/charts";
 import { formatDate } from "@/lib/dates";
@@ -17,19 +16,30 @@ import { formatZAR } from "@/lib/money";
 import { PageHeader, Stat, StatusBadge } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
 
+const ALERT_CLS = {
+  red: "bg-red-50 text-red-800 ring-1 ring-red-200",
+  green: "bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200",
+  amber: "bg-amber-50 text-amber-900 ring-1 ring-amber-200",
+  grey: "bg-white text-mute ring-1 ring-line",
+} as const;
+const ALERT_ICON = { red: AlertTriangle, green: CheckCircle2, amber: Clock, grey: Hourglass } as const;
+const TAG_CLS = {
+  red: "bg-red-50 text-red-700 ring-1 ring-red-200",
+  amber: "bg-amber-50 text-amber-800 ring-1 ring-amber-200",
+  green: "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200",
+} as const;
 
 export default async function Dashboard() {
   const user = await requireUser();
-  const [stats, events, invoices, quotes, cash, booked, aging, conv, accepted] = await Promise.all([
+  const [stats, actions, invoices, quotes, cash, booked, aging, conv] = await Promise.all([
     dashboardStats(),
-    upcomingEvents(),
+    overviewActions(),
     listDocuments("invoice"),
     listDocuments("quote"),
     cashByMonth(),
     bookedByEventMonth(),
     receivablesAging(),
     quoteConversion(),
-    newAcceptances(),
   ]);
   const cashTotal = cash.reduce((a, p) => a + p.value, 0);
   const bestCash = cash.reduce((a, p) => (p.value > a.value ? p : a), cash[0]);
@@ -60,29 +70,78 @@ export default async function Dashboard() {
           </>
         }
       />
-      {accepted.length > 0 ? (
-        <section className="mb-6 rounded-lg border border-emerald-200 bg-emerald-50 p-4 sm:p-5">
-          <h2 className="flex items-center gap-2 text-sm font-semibold text-emerald-900">
-            <CheckCircle2 size={17} className="text-emerald-600" />
-            {accepted.length === 1 ? "A client accepted a quote" : `${accepted.length} clients accepted quotes`}
-          </h2>
-          <ul className="mt-3 divide-y divide-emerald-200/70">
-            {accepted.map((q) => (
-              <li key={q.id}>
-                <Link href={`/quotes/${q.id}`} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm hover:underline">
-                  <span className="text-ink">
-                    <span className="font-medium">{q.client.name}</span> accepted {q.number}
-                    {q.eventDate ? <span className="text-mute"> · event {formatDate(q.eventDate)}</span> : null}
+      {actions.alerts.length > 0 ? (
+        <div className="mb-6 flex flex-wrap gap-2" role="list" aria-label="Alerts">
+          {actions.alerts.map((al, i) => {
+            const Icon = ALERT_ICON[al.tone];
+            return (
+              <Link key={i} href={al.href} role="listitem" className={`inline-flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition hover:brightness-95 ${ALERT_CLS[al.tone]}`}>
+                <Icon size={15} className="shrink-0" />
+                {al.text}
+              </Link>
+            );
+          })}
+        </div>
+      ) : null}
+
+      <div className="mb-8 grid gap-6 lg:grid-cols-5">
+        <section className="card lg:col-span-3">
+          <div className="flex items-baseline justify-between border-b border-line px-5 py-4">
+            <h2 className="font-serif text-xl font-semibold text-ink">Next 14 days</h2>
+            <span className="text-xs text-mute">
+              {actions.events.length} event{actions.events.length === 1 ? "" : "s"}
+            </span>
+          </div>
+          {actions.events.length === 0 ? (
+            <p className="px-5 py-10 text-center text-sm text-mute">No events booked in the next two weeks.</p>
+          ) : (
+            <ul className="divide-y divide-line/70">
+              {actions.events.map(({ doc, client, tag }) => {
+                const d = new Date(doc.eventDate + "T00:00:00Z");
+                return (
+                  <li key={doc.id}>
+                    <Link href={`/${doc.type === "quote" ? "quotes" : "invoices"}/${doc.id}`} className="flex items-center gap-4 px-5 py-3 hover:bg-paper">
+                      <div className="w-11 shrink-0 rounded-md bg-ink py-1.5 text-center text-cream">
+                        <p className="text-[9px] uppercase tracking-widest text-brand">{d.toLocaleString("en-ZA", { month: "short", timeZone: "UTC" })}</p>
+                        <p className="font-serif text-lg font-semibold leading-none">{d.getUTCDate()}</p>
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-medium text-ink">{client.company || client.name}</p>
+                        <p className="truncate text-xs text-mute">{[doc.eventType, doc.venue].filter(Boolean).join(" · ") || doc.number}</p>
+                      </div>
+                      <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-medium ${TAG_CLS[tag.tone]}`}>{tag.label}</span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+
+        <section className="card lg:col-span-2">
+          <div className="border-b border-line px-5 py-4">
+            <h2 className="font-serif text-xl font-semibold text-ink">Money to collect</h2>
+          </div>
+          <ul className="divide-y divide-line/70">
+            {[
+              { label: "Overdue", m: actions.money.overdue, href: "/invoices?status=overdue", red: true },
+              { label: "Due this week", m: actions.money.dueWeek, href: "/invoices?status=due-week" },
+              { label: "Deposits not paid", m: actions.money.depositsUnpaid, href: "/invoices?status=deposit-due" },
+              { label: "Accepted, not invoiced", m: actions.money.acceptedNotInvoiced, href: "/quotes?status=accepted" },
+            ].map((row) => (
+              <li key={row.label}>
+                <Link href={row.href} className="flex items-center justify-between gap-3 px-5 py-3.5 hover:bg-paper">
+                  <span className={`text-sm ${row.red && row.m.value > 0 ? "font-medium text-brand" : "text-ink"}`}>
+                    {row.label}
+                    {row.m.count > 0 ? <span className="ml-1.5 text-xs font-normal text-mute">({row.m.count})</span> : null}
                   </span>
-                  <span className="font-medium text-ink">
-                    {formatZAR(q.total)} <span className="ml-2 text-xs font-normal text-emerald-700">Open and invoice →</span>
-                  </span>
+                  <span className={`text-sm font-medium ${row.m.value > 0 ? "text-ink" : "text-mute"}`}>{formatZAR(row.m.value)}</span>
                 </Link>
               </li>
             ))}
           </ul>
         </section>
-      ) : null}
+      </div>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
         <Stat label="Outstanding" value={rands(stats.outstanding)} sub="Unpaid on sent invoices" />
@@ -161,8 +220,8 @@ export default async function Dashboard() {
         </ChartCard>
       </div>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-5">
-        <section className="card lg:col-span-3">
+      <div className="mt-6">
+        <section className="card">
           <div className="flex items-center justify-between border-b border-line px-5 py-4">
             <h2 className="font-serif text-xl font-semibold text-ink">Needs attention</h2>
           </div>
@@ -201,43 +260,6 @@ export default async function Dashboard() {
           )}
         </section>
 
-        <section className="card lg:col-span-2">
-          <div className="border-b border-line px-5 py-4">
-            <h2 className="font-serif text-xl font-semibold text-ink">Upcoming events</h2>
-          </div>
-          {events.length === 0 ? (
-            <p className="px-5 py-10 text-center text-sm text-mute">No confirmed events with dates yet.</p>
-          ) : (
-            <ul className="divide-y divide-line/70">
-              {events.map(({ doc, client }) => {
-                const d = new Date(doc.eventDate + "T00:00:00Z");
-                const paidUp = doc.type === "invoice" && doc.amountPaid >= doc.total;
-                return (
-                  <li key={doc.id}>
-                    <Link
-                      href={`/${doc.type === "quote" ? "quotes" : "invoices"}/${doc.id}`}
-                      className="flex items-center gap-4 px-5 py-3 hover:bg-paper"
-                    >
-                      <div className="w-11 shrink-0 rounded-md bg-ink py-1.5 text-center text-cream">
-                        <p className="text-[9px] uppercase tracking-widest text-brand">
-                          {d.toLocaleString("en-ZA", { month: "short", timeZone: "UTC" })}
-                        </p>
-                        <p className="font-serif text-lg font-semibold leading-none">{d.getUTCDate()}</p>
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium text-ink">{client.company || client.name}</p>
-                        <p className="truncate text-xs text-mute">{[doc.eventType, doc.venue].filter(Boolean).join(" · ") || doc.number}</p>
-                      </div>
-                      <span className={`text-[11px] ${paidUp ? "text-emerald-700" : "text-mute"}`}>
-                        {paidUp ? "Paid" : doc.type === "quote" ? "Not invoiced" : `${formatZAR(doc.total - doc.amountPaid)} due`}
-                      </span>
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </section>
       </div>
     </>
   );

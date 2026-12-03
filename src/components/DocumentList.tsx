@@ -21,6 +21,8 @@ const FILTERS = {
     ["sent", "Unpaid"],
     ["partially_paid", "Part paid"],
     ["overdue", "Overdue"],
+    ["due-week", "Due this week"],
+    ["deposit-due", "Deposit due"],
     ["paid", "Paid"],
     ["void", "Void"],
   ],
