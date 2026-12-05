@@ -25,7 +25,22 @@ const TABS = [
   { href: "/invoices", label: "Invoices", icon: FileText },
 ];
 
-export function Sidebar({ userName, newAccepted = 0, newLeads = 0 }: { userName: string; newAccepted?: number; newLeads?: number }) {
+/** What a leads-only login sees: the enquiries and their own password. */
+const LEADS_NAV = NAV.filter((n) => n.href === "/leads" || n.href === "/settings");
+
+export function Sidebar({
+  userName,
+  newAccepted = 0,
+  newLeads = 0,
+  leadsOnly = false,
+}: {
+  userName: string;
+  newAccepted?: number;
+  newLeads?: number;
+  leadsOnly?: boolean;
+}) {
+  const home = leadsOnly ? "/leads" : "/";
+  const items = leadsOnly ? LEADS_NAV : NAV;
   const badge = (href: string) => (href === "/quotes" ? newAccepted : href === "/leads" ? newLeads : 0);
   const path = usePathname();
   const [open, setOpen] = useState(false);
@@ -50,7 +65,7 @@ export function Sidebar({ userName, newAccepted = 0, newLeads = 0 }: { userName:
 
   const nav = (
     <nav className="flex flex-1 flex-col gap-0.5 px-3">
-      {NAV.map(({ href, label, icon: Icon }) => (
+      {items.map(({ href, label, icon: Icon }) => (
         <Link
           key={href}
           href={href}
@@ -92,12 +107,36 @@ export function Sidebar({ userName, newAccepted = 0, newLeads = 0 }: { userName:
     <>
       {/* Mobile top bar: logo only, the menu lives in the bottom bar within thumb reach */}
       <header className="sticky top-0 z-30 flex items-center justify-center border-b border-white/[0.06] bg-ink px-4 pb-2.5 pt-[calc(0.625rem+env(safe-area-inset-top))] lg:hidden">
-        <Link href="/" className="flex items-center">
+        <Link href={home} className="flex items-center">
           <Image src="/brand/logo-reversed-for-dark-bg.png" alt="Iconic Stretch Tents" width={80} height={48} priority />
         </Link>
       </header>
       {/* Mobile bottom tab bar, hidden while editing a quote or invoice so the Save bar owns the bottom */}
-      {editing ? null : (
+      {leadsOnly ? (
+        <nav
+          aria-label="Main"
+          className="fixed inset-x-0 bottom-0 z-30 border-t border-white/[0.08] bg-ink/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
+        >
+          <div className="mx-auto grid max-w-md grid-cols-2 items-end">
+            <Link
+              href="/leads"
+              className={`relative flex h-16 flex-col items-center justify-center gap-1 text-[11px] ${active("/leads") ? "text-cream" : "text-sand"}`}
+            >
+              <Inbox size={21} strokeWidth={1.7} className={active("/leads") ? "text-brand" : ""} />
+              Leads
+              {newLeads > 0 ? (
+                <span className="absolute right-[38%] top-2 min-w-[18px] rounded-full bg-brand px-1 text-center text-[10px] font-semibold leading-[18px] text-white">
+                  {newLeads}
+                </span>
+              ) : null}
+            </Link>
+            <button type="button" onClick={() => setOpen(true)} className="flex h-16 flex-col items-center justify-center gap-1 text-[11px] text-sand">
+              <Menu size={21} strokeWidth={1.7} />
+              More
+            </button>
+          </div>
+        </nav>
+      ) : editing ? null : (
         <nav
           aria-label="Main"
           className="fixed inset-x-0 bottom-0 z-30 border-t border-white/[0.08] bg-ink/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
@@ -146,7 +185,7 @@ export function Sidebar({ userName, newAccepted = 0, newLeads = 0 }: { userName:
       {/* Desktop */}
       <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col bg-ink lg:flex">
         <div className="px-6 pb-8 pt-7">
-          <Link href="/">
+          <Link href={home}>
             <Image src="/brand/logo-reversed-for-dark-bg.png" alt="Iconic Stretch Tents" width={150} height={90} priority />
           </Link>
           <p className="mt-4 text-[10px] uppercase tracking-[0.24em] text-brand">Billing desk</p>

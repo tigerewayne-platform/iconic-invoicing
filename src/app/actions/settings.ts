@@ -61,14 +61,15 @@ export async function addUser(_: FormState, fd: FormData): Promise<FormState> {
   const name = String(fd.get("name") ?? "").trim();
   const email = String(fd.get("email") ?? "").trim().toLowerCase();
   const password = String(fd.get("password") ?? "");
-  const role = fd.get("role") === "admin" ? "admin" : "staff";
+  const picked = String(fd.get("role") ?? "");
+  const role = (["admin", "staff", "leads"] as const).find((r) => r === picked) ?? "staff";
   if (!name || !email.includes("@")) return { error: "Enter a name and email." };
   if (password.length < 8) return { error: "Temporary password must be 8+ characters." };
   const [exists] = await db.select().from(users).where(eq(users.email, email));
   if (exists) return { error: "Someone already uses that email." };
-  await db.insert(users).values({ name, email, role, passwordHash: await bcrypt.hash(password, 10) });
+  await db.insert(users).values({ name, email, role, passwordHash: await bcrypt.hash(password, 10), mustChangePassword: true });
   revalidatePath("/settings");
-  return { ok: `${name} can now sign in.` };
+  return { ok: `${name} can now sign in. They\'ll be asked to choose their own password the first time.` };
 }
 
 export async function removeUser(fd: FormData) {
@@ -80,12 +81,15 @@ export async function removeUser(fd: FormData) {
 }
 
 export async function changePassword(_: FormState, fd: FormData): Promise<FormState> {
-  const me = await requireUser();
+  const me = await requireUser({ leads: true });
   const current = String(fd.get("current") ?? "");
   const next = String(fd.get("next") ?? "");
   if (!(await bcrypt.compare(current, me.passwordHash))) return { error: "Current password is wrong." };
   if (next.length < 8) return { error: "New password must be 8+ characters." };
-  await db.update(users).set({ passwordHash: await bcrypt.hash(next, 10), passwordChangedAt: wholeSecondNow() }).where(eq(users.id, me.id));
+  await db
+    .update(users)
+    .set({ passwordHash: await bcrypt.hash(next, 10), passwordChangedAt: wholeSecondNow(), mustChangePassword: false })
+    .where(eq(users.id, me.id));
   // Other devices are signed out; keep this one signed in with a fresh session.
   await startSession(me, Boolean((await getSession())?.rem));
   return { ok: "Password changed. Other devices have been signed out." };

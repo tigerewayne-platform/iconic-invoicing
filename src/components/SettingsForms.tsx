@@ -141,7 +141,7 @@ export function TeamSettings({ users, meId, admin }: { users: { id: number; name
               </p>
               <p className="text-xs text-mute">{u.email}</p>
             </div>
-            <span className="text-xs uppercase tracking-widest text-mute">{u.role}</span>
+            <span className="text-xs uppercase tracking-widest text-mute">{u.role === "leads" ? "leads only" : u.role}</span>
             {admin && u.id !== meId ? (
               <form action={removeUser}>
                 <input type="hidden" name="id" value={u.id} />
@@ -159,6 +159,7 @@ export function TeamSettings({ users, meId, admin }: { users: { id: number; name
           <input name="email" type="email" className="input" placeholder="Email" required />
           <input name="password" className="input" placeholder="Temporary password (8+)" minLength={8} required />
           <select name="role" className="input" defaultValue="staff">
+            <option value="leads">Leads only (website enquiries and alerts)</option>
             <option value="staff">Staff (quotes, invoices, payments)</option>
             <option value="admin">Admin (also settings & team)</option>
           </select>

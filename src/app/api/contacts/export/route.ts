@@ -8,6 +8,7 @@ import { todayISO } from "@/lib/dates";
 /** CSV downloads: ?type=all (everyone) or ?type=audience (Google / Meta Customer Match, marketing-safe only). */
 export async function GET(req: Request) {
   const s = await getSession();
+  if (s?.role === "leads") return new Response("Not allowed", { status: 403 });
   const [u] = s ? await db.select({ id: users.id }).from(users).where(eq(users.id, s.uid)) : [];
   if (!u) return new Response("Sign in first", { status: 401 });
   const type = new URL(req.url).searchParams.get("type") === "audience" ? "audience" : "all";

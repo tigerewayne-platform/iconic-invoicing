@@ -15,7 +15,7 @@ import { pushConfigured, pushToAll, removeSubscription, saveSubscription } from 
 const STATUSES: Lead["status"][] = ["new", "contacted", "quoted", "won", "lost", "spam"];
 
 export async function setLeadStatus(fd: FormData) {
-  await requireUser();
+  await requireUser({ leads: true });
   const id = Number(fd.get("id"));
   const status = String(fd.get("status")) as Lead["status"];
   if (!STATUSES.includes(status)) return;
@@ -32,7 +32,7 @@ export async function setLeadStatus(fd: FormData) {
 
 /** Called when someone taps WhatsApp, Call or Email on a lead: starts the speed-to-lead clock. */
 export async function markLeadContacted(id: number) {
-  await requireUser();
+  await requireUser({ leads: true });
   await db
     .update(leads)
     .set({ contactedAt: sql`coalesce(${leads.contactedAt}, now())`, status: sql`case when ${leads.status} = 'new' then 'contacted'::lead_status else ${leads.status} end` })
@@ -66,7 +66,7 @@ export async function quoteFromLead(fd: FormData) {
 }
 
 export async function subscribePush(sub: { endpoint: string; p256dh: string; auth: string }) {
-  const user = await requireUser();
+  const user = await requireUser({ leads: true });
   if (!sub.endpoint.startsWith("https://")) return { error: "That browser gave an invalid alert address." };
   const ua = (await headers()).get("user-agent") ?? "";
   await saveSubscription(user.id, sub, ua.slice(0, 300));
@@ -74,20 +74,20 @@ export async function subscribePush(sub: { endpoint: string; p256dh: string; aut
 }
 
 export async function unsubscribePush(endpoint: string) {
-  await requireUser();
+  await requireUser({ leads: true });
   await removeSubscription(endpoint);
   return { ok: true };
 }
 
 export async function sendTestAlert() {
-  await requireUser();
+  await requireUser({ leads: true });
   if (!pushConfigured()) return { error: "Alerts aren't switched on for the app yet (VAPID keys missing)." };
   const r = await pushToAll({ title: "Test alert", body: "This is what a new website lead will look like.", url: "/leads", tag: "test" });
   return r.sent ? { ok: `Sent to ${r.sent} device${r.sent === 1 ? "" : "s"}.` } : { error: "No devices are signed up for alerts yet." };
 }
 
 export async function sendLeadEmail(_: { error?: string; ok?: string } | undefined, fd: FormData): Promise<{ error?: string; ok?: string }> {
-  const user = await requireUser();
+  const user = await requireUser({ leads: true });
   const lead = await getLead(Number(fd.get("id")));
   if (!lead) return { error: "Lead not found." };
   const to = String(fd.get("to") ?? "").trim();

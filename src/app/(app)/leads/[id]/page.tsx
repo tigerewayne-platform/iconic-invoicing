@@ -37,7 +37,8 @@ function channel(src: Record<string, string>) {
 const NEXT_STATUSES: Lead["status"][] = ["contacted", "quoted", "won", "lost", "spam"];
 
 export default async function LeadPage({ params }: { params: Promise<{ id: string }> }) {
-  const user = await requireUser();
+  const user = await requireUser({ leads: true });
+  const leadsOnly = user.role === "leads";
   const lead = await getLead(Number((await params).id));
   if (!lead) notFound();
   if (!lead.seenAt) await markLeadSeen(lead.id);
@@ -128,8 +129,9 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
         </div>
 
         <div className="space-y-6">
-          <section className="card p-5">
-            <p className="label">Quote</p>
+          {leadsOnly ? null : (
+            <section className="card p-5">
+              <p className="label">Quote</p>
             {lead.quoteId ? (
               <Link href={`/quotes/${lead.quoteId}`} className="btn-dark w-full">
                 <FileSignature size={16} /> Open the quote
@@ -142,8 +144,9 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
                 </button>
               </form>
             )}
-            <p className="mt-2 text-xs text-mute">Adds them as a client and fills in the date, venue and guests.</p>
-          </section>
+              <p className="mt-2 text-xs text-mute">Adds them as a client and fills in the date, venue and guests.</p>
+            </section>
+          )}
 
           <section className="card p-5">
             <p className="label">Mark as</p>

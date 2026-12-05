@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
-import { login, requestPasswordReset, resetPassword, setupFirstUser } from "@/app/actions/auth";
+import { login, requestPasswordReset, resetPassword, setOwnPassword, setupFirstUser } from "@/app/actions/auth";
 import { FormMessage, SubmitButton } from "./forms";
 
 const dark = "input border-white/10 bg-ink text-cream focus:border-white/40 focus:ring-white/5";
@@ -98,6 +98,26 @@ export function ResetPasswordForm({ token }: { token: string }) {
       <FormMessage state={state} />
       <SubmitButton className="btn-primary w-full" pendingText="Saving…">
         Set new password
+      </SubmitButton>
+    </form>
+  );
+}
+
+export function OwnPasswordForm() {
+  const [state, action] = useActionState(setOwnPassword, undefined);
+  return (
+    <form action={action} className="space-y-4">
+      <label className="block">
+        <span className="label text-sand">Your new password</span>
+        <input name="password" type="password" minLength={8} required autoComplete="new-password" className={dark} />
+      </label>
+      <label className="block">
+        <span className="label text-sand">Type it again</span>
+        <input name="confirm" type="password" minLength={8} required autoComplete="new-password" className={dark} />
+      </label>
+      <FormMessage state={state} />
+      <SubmitButton className="btn-primary w-full" pendingText="Saving…">
+        Save and continue
       </SubmitButton>
     </form>
   );
