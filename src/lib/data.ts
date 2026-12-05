@@ -14,6 +14,7 @@ import {
 } from "@/db/schema";
 import { DEFAULT_INVOICE_TERMS, DEFAULT_QUOTE_TERMS } from "./defaults";
 import { addDays, todayISO } from "./dates";
+import { leadSummary, unseenLeads } from "./leads";
 
 export function newToken() {
   return randomBytes(18).toString("base64url");
@@ -312,7 +313,7 @@ export async function overviewActions() {
   const in7 = addDays(today, 7);
   const in14 = addDays(today, 14);
 
-  const [rows, accepted] = await Promise.all([
+  const [rows, accepted, freshLeads] = await Promise.all([
     db
       .select({ doc: documents, client: clients })
       .from(documents)
@@ -322,6 +323,7 @@ export async function overviewActions() {
           or (${documents.type} = 'quote' and ${documents.status} in ('sent','accepted'))`,
       ),
     newAcceptances(),
+    unseenLeads(),
   ]);
 
   const invoices = rows.filter((r) => r.doc.type === "invoice");
@@ -366,6 +368,14 @@ export async function overviewActions() {
   // Alerts, most urgent first. Each opens the one document, or a filtered list when there are several.
   const alerts: OverviewAlert[] = [];
   const href = (r: (typeof rows)[number]) => `/${r.doc.type === "quote" ? "quotes" : "invoices"}/${r.doc.id}`;
+
+  // New website leads first: speed of reply wins the job.
+  if (freshLeads.length === 1) {
+    const l = freshLeads[0];
+    alerts.push({ tone: "red", text: `New lead: ${l.name}${leadSummary(l) ? `, ${leadSummary(l)}` : ""}`, href: `/leads/${l.id}` });
+  } else if (freshLeads.length > 1) {
+    alerts.push({ tone: "red", text: `${freshLeads.length} new leads waiting for a reply`, href: "/leads" });
+  }
 
   const atRisk = events.filter((e) => e.doc.eventDate! <= in7 && e.tag.tone === "red");
   for (const e of atRisk) {

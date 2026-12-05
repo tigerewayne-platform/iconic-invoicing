@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
-import { clients, documentLines, documents, payments } from "@/db/schema";
+import { clients, documentLines, documents, leads, payments } from "@/db/schema";
 import { requireUser } from "@/lib/auth";
 import { calcTotals, formatZAR, parseZAR } from "@/lib/money";
 import { addDays, todayISO } from "@/lib/dates";
@@ -24,6 +24,7 @@ const lineSchema = z.object({
 const payloadSchema = z.object({
   id: z.number().optional(),
   type: z.enum(["quote", "invoice"]),
+  leadId: z.number().optional(),
   clientId: z.number().optional(),
   newClient: z
     .object({
@@ -125,6 +126,12 @@ export async function saveDocument(_: FormState, fd: FormData): Promise<FormStat
         })
         .returning();
       docId = d.id;
+      if (payload.leadId) {
+        await tx
+          .update(leads)
+          .set({ quoteId: docId, clientId, status: "quoted", contactedAt: sql`coalesce(${leads.contactedAt}, now())` })
+          .where(eq(leads.id, payload.leadId));
+      }
     }
     await tx.insert(documentLines).values(
       lines.map((l, i) => ({

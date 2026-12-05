@@ -7,7 +7,9 @@ import { addDays, todayISO } from "./dates";
 import { getSettings, listCatalog, type FullDocument } from "./data";
 import type { EditorInitial } from "@/components/DocumentEditor";
 
-export async function editorProps(type: "quote" | "invoice", doc?: FullDocument, clientId?: number) {
+export type EditorPrefill = Partial<Pick<EditorInitial, "eventDate" | "eventType" | "venue" | "notes" | "leadId">>;
+
+export async function editorProps(type: "quote" | "invoice", doc?: FullDocument, clientId?: number, prefill?: EditorPrefill) {
   const [st, cl, cat] = await Promise.all([
     getSettings(),
     db.select().from(clients).orderBy(asc(clients.name)),
@@ -51,6 +53,7 @@ export async function editorProps(type: "quote" | "invoice", doc?: FullDocument,
         discount: "",
         depositPercent: st.depositPercent,
         lines: [],
+        ...prefill,
       };
   return {
     type,

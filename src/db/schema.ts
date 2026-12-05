@@ -10,6 +10,7 @@ import {
   pgEnum,
   uniqueIndex,
   index,
+  jsonb,
 } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
 
@@ -214,6 +215,72 @@ export const activity = pgTable(
   (t) => [index("activity_doc_idx").on(t.documentId)],
 );
 
+export const leadStatusEnum = pgEnum("lead_status", ["new", "contacted", "quoted", "won", "lost", "spam"]);
+
+/** Quote requests from the website form. Saved the moment the visitor presses send. */
+export const leads = pgTable(
+  "leads",
+  {
+    id: serial("id").primaryKey(),
+    status: leadStatusEnum("status").notNull().default("new"),
+    name: text("name").notNull(),
+    email: text("email").notNull().default(""),
+    phone: text("phone").notNull().default(""),
+    area: text("area").notNull().default(""),
+    eventDate: date("event_date", { mode: "string" }),
+    eventType: text("event_type").notNull().default(""),
+    guests: integer("guests"),
+    message: text("message").notNull().default(""),
+    /** Page the form was sent from */
+    pageUrl: text("page_url").notNull().default(""),
+    /** Ad and campaign tags captured when the visitor landed (gclid, fbclid, utm_*) */
+    source: jsonb("source").$type<Record<string, string>>().notNull().default({}),
+    clientId: integer("client_id").references(() => clients.id, { onDelete: "set null" }),
+    quoteId: integer("quote_id").references(() => documents.id, { onDelete: "set null" }),
+    /** When someone first opened the lead in the app. Null = new, shows as an alert. */
+    seenAt: timestamp("seen_at", { withTimezone: true }),
+    /** When someone first replied (WhatsApp, call or quote). Used for speed-to-lead. */
+    contactedAt: timestamp("contacted_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("leads_created_idx").on(t.createdAt), index("leads_status_idx").on(t.status)],
+);
+
+/** What was sent to a lead from the app (site visit email etc.), so the lead page shows the full history. */
+export const leadMessages = pgTable(
+  "lead_messages",
+  {
+    id: serial("id").primaryKey(),
+    leadId: integer("lead_id")
+      .notNull()
+      .references(() => leads.id, { onDelete: "cascade" }),
+    channel: text("channel").notNull().default("email"),
+    toAddress: text("to_address").notNull().default(""),
+    subject: text("subject").notNull().default(""),
+    body: text("body").notNull(),
+    userName: text("user_name").notNull().default(""),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("lead_messages_lead_idx").on(t.leadId)],
+);
+
+/** Phones and browsers that asked for lead alerts. */
+export const pushSubscriptions = pgTable(
+  "push_subscriptions",
+  {
+    id: serial("id").primaryKey(),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    endpoint: text("endpoint").notNull(),
+    p256dh: text("p256dh").notNull(),
+    auth: text("auth").notNull(),
+    userAgent: text("user_agent").notNull().default(""),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("push_endpoint_idx").on(t.endpoint)],
+);
+
 export const clientsRelations = relations(clients, ({ many }) => ({ documents: many(documents) }));
 export const documentsRelations = relations(documents, ({ one, many }) => ({
   client: one(clients, { fields: [documents.clientId], references: [clients.id] }),
@@ -238,3 +305,5 @@ export type CatalogItem = typeof catalogItems.$inferSelect;
 export type Document = typeof documents.$inferSelect;
 export type DocumentLine = typeof documentLines.$inferSelect;
 export type Payment = typeof payments.$inferSelect;
+export type Lead = typeof leads.$inferSelect;
+export type LeadMessage = typeof leadMessages.$inferSelect;
