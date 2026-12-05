@@ -25,6 +25,8 @@ export type EditorInitial = {
   discount: string;
   depositPercent: number;
   lines: Omit<Line, "key">[];
+  /** Set when the quote is started from a website lead, so the lead gets linked to it. */
+  leadId?: number;
 };
 
 const EVENT_TYPES = ["Wedding", "Corporate event", "Private party", "Birthday", "Year-end function", "Funeral / memorial", "Festival", "Launch / activation", "Other"];
@@ -99,6 +101,7 @@ export function DocumentEditor({
   const payload = JSON.stringify({
     id: f.id,
     type,
+    leadId: initial.leadId,
     clientId: clientMode === "existing" ? clientId : undefined,
     newClient: clientMode === "new" ? nc : undefined,
     issueDate: f.issueDate,

@@ -4,11 +4,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { FileText, Home, LogOut, Menu, Package, Plus, Receipt, Settings, Users, X, FileSignature } from "lucide-react";
+import { FileText, Home, Inbox, LogOut, Menu, Package, Plus, Receipt, Settings, Users, X, FileSignature } from "lucide-react";
 import { logout } from "@/app/actions/auth";
 
 const NAV = [
   { href: "/", label: "Overview", icon: Home },
+  { href: "/leads", label: "Leads", icon: Inbox },
   { href: "/quotes", label: "Quotes", icon: FileSignature },
   { href: "/invoices", label: "Invoices", icon: FileText },
   { href: "/receipts", label: "Receipts", icon: Receipt },
@@ -23,7 +24,8 @@ const TABS = [
   { href: "/invoices", label: "Invoices", icon: FileText },
 ];
 
-export function Sidebar({ userName, newAccepted = 0 }: { userName: string; newAccepted?: number }) {
+export function Sidebar({ userName, newAccepted = 0, newLeads = 0 }: { userName: string; newAccepted?: number; newLeads?: number }) {
+  const badge = (href: string) => (href === "/quotes" ? newAccepted : href === "/leads" ? newLeads : 0);
   const path = usePathname();
   const [open, setOpen] = useState(false);
   const active = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
@@ -58,12 +60,12 @@ export function Sidebar({ userName, newAccepted = 0 }: { userName: string; newAc
         >
           <Icon size={16} strokeWidth={1.6} className={active(href) ? "text-brand" : "text-sand/70 group-hover:text-cream"} />
           {label}
-          {href === "/quotes" && newAccepted > 0 ? (
+          {badge(href) > 0 ? (
             <span
               className="ml-auto rounded-full bg-brand px-2 py-0.5 text-[11px] font-semibold leading-none text-white"
-              title={`${newAccepted} quote${newAccepted === 1 ? "" : "s"} accepted by clients`}
+              title={href === "/leads" ? `${newLeads} new lead${newLeads === 1 ? "" : "s"}` : `${newAccepted} quote${newAccepted === 1 ? "" : "s"} accepted by clients`}
             >
-              {newAccepted}
+              {badge(href)}
             </span>
           ) : active(href) ? (
             <span className="ml-auto h-1.5 w-1.5 rounded-full bg-brand" />
@@ -111,10 +113,15 @@ export function Sidebar({ userName, newAccepted = 0 }: { userName: string; newAc
             <button
               type="button"
               onClick={() => setOpen(true)}
-              className="flex h-16 flex-col items-center justify-center gap-1 text-[11px] text-sand"
-              aria-label="More"
+              className="relative flex h-16 flex-col items-center justify-center gap-1 text-[11px] text-sand"
+              aria-label={newLeads > 0 ? `More, ${newLeads} new lead${newLeads === 1 ? "" : "s"}` : "More"}
             >
               <Menu size={21} strokeWidth={1.7} />
+              {newLeads > 0 ? (
+                <span className="absolute right-[22%] top-2 min-w-[18px] rounded-full bg-brand px-1 text-center text-[10px] font-semibold leading-[18px] text-white">
+                  {newLeads}
+                </span>
+              ) : null}
               More
             </button>
           </div>
