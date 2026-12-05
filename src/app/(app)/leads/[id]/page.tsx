@@ -10,6 +10,7 @@ import { firstReplyMessage, getLead, leadHistory, leadSummary, markLeadSeen, min
 import { emailConfigured } from "@/lib/email";
 import { todayISO } from "@/lib/dates";
 import { SiteVisitEmail } from "@/components/SiteVisitEmail";
+import { latestConsent } from "@/lib/contacts";
 import { quoteFromLead, setLeadStatus } from "@/app/actions/leads";
 import type { Lead } from "@/db/schema";
 
@@ -44,7 +45,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
   const wa = whatsappNumber(lead.phone);
   const waHref = wa ? `https://wa.me/${wa}?text=${encodeURIComponent(firstReplyMessage(lead, user.name.split(" ")[0]))}` : "";
   const replied = minutesToReply(lead);
-  const history = await leadHistory(lead.id);
+  const [history, consent] = await Promise.all([leadHistory(lead.id), latestConsent(lead.email, lead.phone)]);
   const draft = siteVisitDraft(lead, todayISO());
   const src = lead.source ?? {};
 
@@ -57,7 +58,8 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
     ...(lead.eventType ? [["Event", lead.eventType] as [string, React.ReactNode]] : []),
     ["Sent", `${saDateTime(lead.createdAt)} (${leadAge(lead.createdAt)})`],
     ["First reply", replied === null ? "Not yet" : replied === 0 ? "Under a minute" : `${replied} min after it came in`],
-    ["Came from", channel(src)],
+    ["Came from", src.import ? "Imported" : channel(src)],
+    ["Marketing", consent ? (consent.granted ? `Yes, ${consent.source === "website_form" ? "ticked the box on the website" : "recorded"} ${saDateTime(consent.createdAt)}` : "No, opted out") : "Not asked: reply about their enquiry only"],
     ...(src.utm_campaign ? [["Campaign", src.utm_campaign] as [string, React.ReactNode]] : []),
     ...(lead.pageUrl ? [["Page", lead.pageUrl.replace(/^https?:\/\/(www\.)?/, "")] as [string, React.ReactNode]] : []),
   ];

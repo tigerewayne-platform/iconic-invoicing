@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { FileText, Home, Inbox, LogOut, Menu, Package, Plus, Receipt, Settings, Users, X, FileSignature } from "lucide-react";
+import { BookUser, FileText, Home, Inbox, LogOut, Menu, Package, Plus, Receipt, Settings, Users, X, FileSignature } from "lucide-react";
 import { logout } from "@/app/actions/auth";
 
 const NAV = [
@@ -14,6 +14,7 @@ const NAV = [
   { href: "/invoices", label: "Invoices", icon: FileText },
   { href: "/receipts", label: "Receipts", icon: Receipt },
   { href: "/clients", label: "Clients", icon: Users },
+  { href: "/contacts", label: "Contacts", icon: BookUser },
   { href: "/catalogue", label: "Catalogue", icon: Package },
   { href: "/settings", label: "Settings", icon: Settings },
 ];

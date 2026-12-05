@@ -1,5 +1,6 @@
 import { after } from "next/server";
 import { createLead, leadInput, notifyNewLead } from "@/lib/leads";
+import { recordConsent } from "@/lib/contacts";
 
 /**
  * Website quote form posts here (iconicstretchtents.co.za -> this app).
@@ -63,6 +64,17 @@ export async function POST(req: Request) {
 
   try {
     const { lead, duplicate } = await createLead(input);
+    // Only a ticked box is recorded. An unticked box is not an opt-out: it just means they weren't asked again.
+    if (input.marketing_consent && !duplicate) {
+      await recordConsent({
+        email: input.email,
+        phone: input.phone,
+        granted: true,
+        source: "website_form",
+        wording: input.consent_text || "Ticked the marketing box on the website quote form",
+        leadId: lead.id,
+      }).catch((e) => console.error("[lead] consent save failed", e));
+    }
     if (!duplicate) after(() => notifyNewLead(lead));
     return json({ ok: true, id: lead.id }, 200, headers);
   } catch (e) {

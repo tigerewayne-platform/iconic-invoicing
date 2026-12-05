@@ -264,6 +264,29 @@ export const leadMessages = pgTable(
   (t) => [index("lead_messages_lead_idx").on(t.leadId)],
 );
 
+/**
+ * Marketing permission, as a log: every opt-in or opt-out is a new row, and the
+ * latest row for an email or phone number wins. Kept separate from leads and
+ * clients so one person's choice follows them whichever way they reached us.
+ */
+export const marketingConsents = pgTable(
+  "marketing_consents",
+  {
+    id: serial("id").primaryKey(),
+    email: text("email").notNull().default(""),
+    phone: text("phone").notNull().default(""),
+    granted: boolean("granted").notNull(),
+    /** website_form, import, staff */
+    source: text("source").notNull(),
+    /** The exact words the person agreed to, or a staff note */
+    wording: text("wording").notNull().default(""),
+    leadId: integer("lead_id").references(() => leads.id, { onDelete: "set null" }),
+    userName: text("user_name").notNull().default(""),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("consents_email_idx").on(t.email), index("consents_phone_idx").on(t.phone)],
+);
+
 /** Phones and browsers that asked for lead alerts. */
 export const pushSubscriptions = pgTable(
   "push_subscriptions",
@@ -307,3 +330,4 @@ export type DocumentLine = typeof documentLines.$inferSelect;
 export type Payment = typeof payments.$inferSelect;
 export type Lead = typeof leads.$inferSelect;
 export type LeadMessage = typeof leadMessages.$inferSelect;
+export type MarketingConsent = typeof marketingConsents.$inferSelect;
