@@ -10,10 +10,18 @@ import { BusinessSettings, PasswordForm, TeamSettings } from "@/components/Setti
 export const metadata = { title: "Settings" };
 
 export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ welcome?: string }> }) {
-  const me = await requireUser();
+  const me = await requireUser({ leads: true });
   const [st, team] = await Promise.all([getSettings(), db.select().from(users).orderBy(asc(users.name))]);
   const welcome = (await searchParams).welcome;
   const admin = me.role === "admin";
+  if (me.role === "leads") {
+    return (
+      <>
+        <PageHeader eyebrow="Settings" title="Your login" />
+        <PasswordForm />
+      </>
+    );
+  }
   return (
     <>
       <PageHeader eyebrow="Settings" title="Settings" />

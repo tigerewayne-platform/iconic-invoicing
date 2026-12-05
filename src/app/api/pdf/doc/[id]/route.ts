@@ -4,7 +4,9 @@ import { pdfResponse } from "@/lib/pdf-response";
 import { documentFilename, renderDocumentPdf } from "@/pdf/render";
 
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
-  if (!(await getSession())) return new Response("Unauthorized", { status: 401 });
+  const s = await getSession();
+  if (!s) return new Response("Unauthorized", { status: 401 });
+  if (s.role === "leads") return new Response("Not allowed", { status: 403 });
   const doc = await getDocument(Number((await params).id));
   if (!doc) return new Response("Not found", { status: 404 });
   const st = await getSettings();

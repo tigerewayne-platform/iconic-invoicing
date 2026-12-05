@@ -43,6 +43,13 @@
       "when": 1796483140460,
       "tag": "0005_marketing_consents",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796501507674,
+      "tag": "0006_leads_role",
+      "breakpoints": true
     }
   ]
 }

@@ -14,7 +14,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
 
-export const roleEnum = pgEnum("role", ["admin", "staff"]);
+export const roleEnum = pgEnum("role", ["admin", "staff", "leads"]);
 export const docTypeEnum = pgEnum("doc_type", ["quote", "invoice"]);
 export const docStatusEnum = pgEnum("doc_status", [
   "draft",

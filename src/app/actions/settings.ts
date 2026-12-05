@@ -61,7 +61,8 @@ export async function addUser(_: FormState, fd: FormData): Promise<FormState> {
   const name = String(fd.get("name") ?? "").trim();
   const email = String(fd.get("email") ?? "").trim().toLowerCase();
   const password = String(fd.get("password") ?? "");
-  const role = fd.get("role") === "admin" ? "admin" : "staff";
+  const picked = String(fd.get("role") ?? "");
+  const role = (["admin", "staff", "leads"] as const).find((r) => r === picked) ?? "staff";
   if (!name || !email.includes("@")) return { error: "Enter a name and email." };
   if (password.length < 8) return { error: "Temporary password must be 8+ characters." };
   const [exists] = await db.select().from(users).where(eq(users.email, email));
@@ -80,7 +81,7 @@ export async function removeUser(fd: FormData) {
 }
 
 export async function changePassword(_: FormState, fd: FormData): Promise<FormState> {
-  const me = await requireUser();
+  const me = await requireUser({ leads: true });
   const current = String(fd.get("current") ?? "");
   const next = String(fd.get("next") ?? "");
   if (!(await bcrypt.compare(current, me.passwordHash))) return { error: "Current password is wrong." };

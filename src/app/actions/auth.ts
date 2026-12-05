@@ -34,7 +34,8 @@ export async function login(_: FormState, fd: FormData): Promise<FormState> {
   }
   await startSession(u, remember);
   const next = String(fd.get("next") ?? "/");
-  redirect(next.startsWith("/") && !next.startsWith("//") ? next : "/");
+  const safe = next.startsWith("/") && !next.startsWith("//") ? next : "/";
+  redirect(u.role === "leads" && !/^\/(leads|settings)(\/|$|\?)/.test(safe) ? "/leads" : safe);
 }
 
 export async function setupFirstUser(_: FormState, fd: FormData): Promise<FormState> {
@@ -159,5 +160,5 @@ export async function resetPassword(_: FormState, fd: FormData): Promise<FormSta
     .where(and(eq(passwordResets.userId, r.userId), isNull(passwordResets.usedAt)));
 
   await startSession(u, false);
-  redirect("/");
+  redirect(u.role === "leads" ? "/leads" : "/");
 }

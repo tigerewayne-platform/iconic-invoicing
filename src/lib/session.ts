@@ -12,7 +12,7 @@ function key() {
   return new TextEncoder().encode(secret);
 }
 
-export type SessionPayload = { uid: number; name: string; role: "admin" | "staff"; rem?: boolean; iat?: number };
+export type SessionPayload = { uid: number; name: string; role: "admin" | "staff" | "leads"; rem?: boolean; iat?: number };
 
 export async function signSession(p: Omit<SessionPayload, "iat">) {
   return new SignJWT({ uid: p.uid, name: p.name, role: p.role, rem: Boolean(p.rem) })
