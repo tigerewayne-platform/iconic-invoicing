@@ -25,6 +25,8 @@ export const leadInput = z.object({
   message: str(2000),
   page_url: str(500),
   source: z.record(z.string(), z.string()).optional(),
+  marketing_consent: z.union([z.boolean(), z.string()]).optional().transform((v) => v === true || v === "true" || v === "yes" || v === "on"),
+  consent_text: str(500),
   _gotcha: str(200),
 });
 export type LeadInput = z.infer<typeof leadInput>;
@@ -174,7 +176,7 @@ export async function replySpeed() {
   const rows = await db
     .select({ createdAt: leads.createdAt, contactedAt: leads.contactedAt })
     .from(leads)
-    .where(and(gte(leads.createdAt, since), sql`${leads.status} <> 'spam'`));
+    .where(and(gte(leads.createdAt, since), sql`${leads.status} <> 'spam'`, sql`${leads.source}->>'import' is null`));
   const mins = rows.map(minutesToReply).filter((m): m is number => m !== null).sort((a, b) => a - b);
   const median = mins.length ? mins[Math.floor(mins.length / 2)] : null;
   return { total: rows.length, replied: mins.length, within5: mins.filter((m) => m <= 5).length, median };
