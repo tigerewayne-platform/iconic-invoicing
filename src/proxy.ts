@@ -3,7 +3,7 @@ import { SESSION_COOKIE, verifySession } from "@/lib/session";
 
 const PUBLIC = ["/login", "/setup", "/forgot-password", "/reset-password", "/p/", "/api/public/"];
 
-const LEADS_ONLY = ["/leads", "/settings"];
+const LEADS_ONLY = ["/leads", "/settings", "/change-password"];
 
 export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;

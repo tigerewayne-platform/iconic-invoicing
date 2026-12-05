@@ -27,13 +27,15 @@ export function wholeSecondNow() {
  * is turned away unless the caller passes { leads: true }, so every page and action
  * that doesn't opt in stays closed to them.
  */
-export async function requireUser(opts?: { leads?: boolean }) {
+export async function requireUser(opts?: { leads?: boolean; tempPassword?: boolean }) {
   const s = await getSession();
   if (!s) redirect("/login");
   const [u] = await db.select().from(users).where(eq(users.id, s.uid));
   if (!u) redirect("/login");
   // A password change or reset signs out every session issued before it.
   if (u.passwordChangedAt && (s.iat ?? 0) < Math.floor(u.passwordChangedAt.getTime() / 1000)) redirect("/login");
+  // Someone still on the temporary password an admin gave them picks their own first.
+  if (u.mustChangePassword && !opts?.tempPassword) redirect("/change-password");
   if (u.role === "leads" && !opts?.leads) redirect("/leads");
   return u;
 }

@@ -36,6 +36,8 @@ export const users = pgTable("users", {
   role: roleEnum("role").notNull().default("staff"),
   /** Sessions issued before this moment are rejected (set on password change/reset). */
   passwordChangedAt: timestamp("password_changed_at", { withTimezone: true }),
+  /** Set when an admin gives someone a temporary password: they must pick their own at first sign-in. */
+  mustChangePassword: boolean("must_change_password").notNull().default(false),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

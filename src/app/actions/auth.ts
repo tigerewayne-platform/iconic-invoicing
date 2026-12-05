@@ -8,7 +8,7 @@ import { and, eq, gt, isNull, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { passwordResets, users } from "@/db/schema";
 import { SESSION_COOKIE } from "@/lib/session";
-import { startSession, wholeSecondNow } from "@/lib/auth";
+import { requireUser, startSession, wholeSecondNow } from "@/lib/auth";
 import { appUrl, emailConfigured, sendEmail } from "@/lib/email";
 
 export type FormState = { error?: string; ok?: string } | undefined;
@@ -150,7 +150,7 @@ export async function resetPassword(_: FormState, fd: FormData): Promise<FormSta
 
   const [u] = await db
     .update(users)
-    .set({ passwordHash: await bcrypt.hash(password, 10), passwordChangedAt: wholeSecondNow() })
+    .set({ passwordHash: await bcrypt.hash(password, 10), passwordChangedAt: wholeSecondNow(), mustChangePassword: false })
     .where(eq(users.id, r.userId))
     .returning();
   // Any other outstanding links for this user stop working too.
@@ -160,5 +160,22 @@ export async function resetPassword(_: FormState, fd: FormData): Promise<FormSta
     .where(and(eq(passwordResets.userId, r.userId), isNull(passwordResets.usedAt)));
 
   await startSession(u, false);
+  redirect(u.role === "leads" ? "/leads" : "/");
+}
+
+/** First sign-in on a temporary password: they choose their own before anything else opens. */
+export async function setOwnPassword(_: FormState, fd: FormData): Promise<FormState> {
+  const me = await requireUser({ leads: true, tempPassword: true });
+  const password = String(fd.get("password") ?? "");
+  const confirm = String(fd.get("confirm") ?? "");
+  if (password.length < 8) return { error: "Use a password of at least 8 characters." };
+  if (password !== confirm) return { error: "The two passwords don't match." };
+  if (await bcrypt.compare(password, me.passwordHash)) return { error: "Pick a new password, not the temporary one." };
+  const [u] = await db
+    .update(users)
+    .set({ passwordHash: await bcrypt.hash(password, 10), passwordChangedAt: wholeSecondNow(), mustChangePassword: false })
+    .where(eq(users.id, me.id))
+    .returning();
+  await startSession(u, true);
   redirect(u.role === "leads" ? "/leads" : "/");
 }
