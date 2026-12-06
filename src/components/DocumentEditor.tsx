@@ -5,6 +5,7 @@ import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import { saveDocument } from "@/app/actions/documents";
 import { calcTotals, formatZAR, parseZAR } from "@/lib/money";
 import { FormMessage, SubmitButton } from "./forms";
+import { QuoteCalculator, type CalculatorProps } from "./QuoteCalculator";
 
 type ClientOpt = { id: number; name: string; company: string; email: string };
 type CatalogOpt = { id: number; name: string; description: string; unit: string; unitPrice: number; category: string };
@@ -42,7 +43,9 @@ export function DocumentEditor({
   catalog,
   vatRegistered,
   vatRate,
+  calculator,
 }: {
+  calculator: CalculatorProps;
   type: "quote" | "invoice";
   initial: EditorInitial;
   clients: ClientOpt[];
@@ -95,8 +98,10 @@ export function DocumentEditor({
       unit: c.unit,
       unitPrice: c.unitPrice ? (c.unitPrice / 100).toFixed(2) : "",
     };
-    setLines((ls) => (ls.length === 1 && !ls[0].description && !ls[0].unitPrice ? [line] : [...ls, line]));
+    addLines([line]);
   };
+  const addLines = (add: Line[]) =>
+    setLines((ls) => (ls.length === 1 && !ls[0].description && !ls[0].unitPrice ? add : [...ls, ...add]));
 
   const payload = JSON.stringify({
     id: f.id,
@@ -210,6 +215,14 @@ export function DocumentEditor({
           </div>
         </section>
       </div>
+
+      <QuoteCalculator
+        cfg={calculator}
+        venue={f.venue}
+        notes={f.notes}
+        startOpen={type === "quote" && !f.id}
+        onAdd={(ls) => addLines(ls.map((l) => ({ ...l, key: key() })))}
+      />
 
       {/* Lines */}
       <section className="card">

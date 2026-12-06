@@ -25,6 +25,7 @@ Next.js 16 (App Router, server actions), Postgres via Drizzle ORM, `@react-pdf/r
 3. Add environment variables:
    - `AUTH_SECRET`: a long random string (`openssl rand -base64 32`)
    - `APP_URL`: the public URL, e.g. `https://billing.iconicstretchtents.co.za`
+   - Optional: `GOOGLE_MAPS_API_KEY` (Routes API enabled) for site visit distances. Without it the app uses free OpenStreetMap routing.
    - Optional email: `RESEND_API_KEY` and `EMAIL_FROM` (an address on a domain verified in Resend)
 4. Deploy. The build runs the database migrations and seeds the catalogue automatically.
 5. Open the site, you'll land on **first-time setup** to create the admin login. Then fill in Settings (banking details first) and set catalogue prices.
