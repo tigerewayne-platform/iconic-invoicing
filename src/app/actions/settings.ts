@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { settings, users } from "@/db/schema";
+import { parseZAR } from "@/lib/money";
 import { getSession, requireAdmin, requireUser, startSession, wholeSecondNow } from "@/lib/auth";
 
 export type FormState = { error?: string; ok?: string } | undefined;
@@ -15,6 +16,10 @@ export async function saveSettings(_: FormState, fd: FormData): Promise<FormStat
   const n = (k: string, d: number) => {
     const v = Number(fd.get(k));
     return Number.isFinite(v) && fd.get(k) !== "" ? v : d;
+  };
+  const dec = (k: string, d: number) => {
+    const v = Number(s(k).replace(",", "."));
+    return Number.isFinite(v) && v > 0 ? v : d;
   };
   const vatRegistered = fd.get("vatRegistered") === "on";
   if (vatRegistered && !s("vatNumber")) return { error: "Add your VAT number, it must appear on tax invoices." };
@@ -49,6 +54,11 @@ export async function saveSettings(_: FormState, fd: FormData): Promise<FormStat
       invoiceTerms: s("invoiceTerms"),
       emailSignature: s("emailSignature"),
       whatsapp: s("whatsapp"),
+      siteVisitOrigin: s("siteVisitOrigin") || "Century City, Cape Town",
+      siteVisitRatePerKm: fd.get("siteVisitRatePerKm") ? parseZAR(s("siteVisitRatePerKm")) : 1042,
+      siteVisitRoundTrips: Math.max(1, Math.round(n("siteVisitRoundTrips", 2))),
+      m2PerGuestSeated: dec("m2PerGuestSeated", 1.5),
+      m2PerGuestCocktail: dec("m2PerGuestCocktail", 1),
       updatedAt: new Date(),
     })
     .where(eq(settings.id, 1));

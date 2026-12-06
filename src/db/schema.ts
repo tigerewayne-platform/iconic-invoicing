@@ -88,6 +88,15 @@ export const settings = pgTable("settings", {
   invoiceTerms: text("invoice_terms").notNull().default(""),
   emailSignature: text("email_signature").notNull().default("Bookings Team"),
   whatsapp: text("whatsapp").notNull().default(""),
+  /** Quote calculator: site visit travel. Distance is worked out from this address. */
+  siteVisitOrigin: text("site_visit_origin").notNull().default("Century City, Cape Town"),
+  /** VAT-exclusive cents per km */
+  siteVisitRatePerKm: integer("site_visit_rate_per_km").notNull().default(1042),
+  /** Round trips charged per site visit job (out and back = 1) */
+  siteVisitRoundTrips: integer("site_visit_round_trips").notNull().default(2),
+  /** Floor space per guest used to match guests to tents */
+  m2PerGuestSeated: doublePrecision("m2_per_guest_seated").notNull().default(1.5),
+  m2PerGuestCocktail: doublePrecision("m2_per_guest_cocktail").notNull().default(1),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -118,6 +127,21 @@ export const catalogItems = pgTable("catalog_items", {
   active: boolean("active").notNull().default(true),
   sortOrder: integer("sort_order").notNull().default(0),
 });
+
+/** Tents the business owns, used to match a guest count to a tent or set of tents. */
+export const tents = pgTable("tents", {
+  id: serial("id").primaryKey(),
+  /** Metres */
+  width: doublePrecision("width").notNull(),
+  length: doublePrecision("length").notNull(),
+  /** VAT-exclusive cents */
+  installPrice: integer("install_price").notNull().default(0),
+  /** VAT-exclusive cents. 0 = no hire line is added, only installation. */
+  hirePrice: integer("hire_price").notNull().default(0),
+  /** How many of this size are owned */
+  quantity: integer("quantity").notNull().default(1),
+  active: boolean("active").notNull().default(true),
+}, (t) => [uniqueIndex("tents_size_idx").on(t.width, t.length)]);
 
 export const documents = pgTable(
   "documents",
@@ -326,6 +350,7 @@ export const activityRelations = relations(activity, ({ one }) => ({
 export type User = typeof users.$inferSelect;
 export type Settings = typeof settings.$inferSelect;
 export type Client = typeof clients.$inferSelect;
+export type Tent = typeof tents.$inferSelect;
 export type CatalogItem = typeof catalogItems.$inferSelect;
 export type Document = typeof documents.$inferSelect;
 export type DocumentLine = typeof documentLines.$inferSelect;

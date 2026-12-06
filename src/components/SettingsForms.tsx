@@ -100,6 +100,27 @@ export function BusinessSettings({ st, admin }: { st: Settings; admin: boolean }
         </section>
 
         <section className="card p-6">
+          <h2 className="mb-1 font-serif text-xl font-semibold text-ink">Quote calculator</h2>
+          <p className="mb-4 text-sm text-mute">
+            Used by the tent and site visit calculator on quotes. Tent sizes and installation prices are in the Catalogue.
+          </p>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <In st={st} name="siteVisitOrigin" label="Site visits start from" className="sm:col-span-3" />
+            <label>
+              <span className="label">Travel rate (R per km)</span>
+              <input name="siteVisitRatePerKm" inputMode="decimal" className="input" defaultValue={(st.siteVisitRatePerKm / 100).toFixed(2)} />
+            </label>
+            <label className="sm:col-span-2">
+              <span className="label">Round trips charged per site visit</span>
+              <input name="siteVisitRoundTrips" type="number" min={1} className="input" defaultValue={st.siteVisitRoundTrips} />
+              <span className="mt-1 block text-xs text-mute">2 means there and back twice, so 4 x the one-way distance.</span>
+            </label>
+            <In st={st} name="m2PerGuestSeated" label="m² per guest, seated" type="text" />
+            <In st={st} name="m2PerGuestCocktail" label="m² per guest, cocktail" type="text" />
+          </div>
+        </section>
+
+        <section className="card p-6">
           <h2 className="mb-4 font-serif text-xl font-semibold text-ink">Default terms</h2>
           <div className="grid gap-4 lg:grid-cols-2">
             <label>

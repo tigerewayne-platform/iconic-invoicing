@@ -4,17 +4,19 @@ import { db } from "@/db";
 import { clients } from "@/db/schema";
 import { centsToInput } from "./money";
 import { addDays, todayISO } from "./dates";
-import { getSettings, listCatalog, type FullDocument } from "./data";
+import { getSettings, listCatalog, listTents, type FullDocument } from "./data";
 import type { EditorInitial } from "@/components/DocumentEditor";
 
-export type EditorPrefill = Partial<Pick<EditorInitial, "eventDate" | "eventType" | "venue" | "notes" | "leadId">>;
+export type EditorPrefill = Partial<Pick<EditorInitial, "eventDate" | "eventType" | "venue" | "notes" | "leadId">> & { guests?: number };
 
 export async function editorProps(type: "quote" | "invoice", doc?: FullDocument, clientId?: number, prefill?: EditorPrefill) {
-  const [st, cl, cat] = await Promise.all([
+  const [st, cl, cat, tn] = await Promise.all([
     getSettings(),
     db.select().from(clients).orderBy(asc(clients.name)),
     listCatalog(true),
+    listTents(true),
   ]);
+  const { guests, ...fill } = prefill ?? {};
   const today = todayISO();
   const initial: EditorInitial = doc
     ? {
@@ -53,7 +55,7 @@ export async function editorProps(type: "quote" | "invoice", doc?: FullDocument,
         discount: "",
         depositPercent: st.depositPercent,
         lines: [],
-        ...prefill,
+        ...fill,
       };
   return {
     type,
@@ -62,5 +64,14 @@ export async function editorProps(type: "quote" | "invoice", doc?: FullDocument,
     catalog: cat.map((c) => ({ id: c.id, name: c.name, description: c.description, unit: c.unit, unitPrice: c.unitPrice, category: c.category })),
     vatRegistered: st.vatRegistered,
     vatRate: st.vatRate,
+    calculator: {
+      tents: tn.map((t) => ({ id: t.id, width: t.width, length: t.length, installPrice: t.installPrice, hirePrice: t.hirePrice, quantity: t.quantity })),
+      origin: st.siteVisitOrigin,
+      ratePerKm: st.siteVisitRatePerKm,
+      roundTrips: st.siteVisitRoundTrips,
+      m2Seated: st.m2PerGuestSeated,
+      m2Cocktail: st.m2PerGuestCocktail,
+      guests: guests ?? null,
+    },
   };
 }

@@ -10,6 +10,7 @@ import {
   documents,
   payments,
   settings,
+  tents,
   type Document,
 } from "@/db/schema";
 import { DEFAULT_INVOICE_TERMS, DEFAULT_QUOTE_TERMS } from "./defaults";
@@ -137,6 +138,14 @@ export async function listClients(q?: string) {
     )
     .orderBy(asc(clients.name));
   return rows;
+}
+
+export async function listTents(activeOnly = false) {
+  return db
+    .select()
+    .from(tents)
+    .where(activeOnly ? eq(tents.active, true) : undefined)
+    .orderBy(sql`${tents.width} * ${tents.length}`, asc(tents.id));
 }
 
 export async function listCatalog(activeOnly = false) {

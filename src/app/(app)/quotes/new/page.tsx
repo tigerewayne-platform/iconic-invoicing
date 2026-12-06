@@ -15,6 +15,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
         eventType: lead.eventType,
         venue: lead.area,
         notes: lead.guests ? `For about ${lead.guests} guests.` : "",
+        guests: lead.guests ?? undefined,
       }
     : undefined;
   const props = await editorProps("quote", undefined, client ? Number(client) : (lead?.clientId ?? undefined), prefill);
