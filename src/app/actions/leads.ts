@@ -6,7 +6,7 @@ import { headers } from "next/headers";
 import { eq, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { clients, leadMessages, leads, type Lead } from "@/db/schema";
-import { requireUser } from "@/lib/auth";
+import { requireAdmin, requireUser } from "@/lib/auth";
 import { getLead } from "@/lib/leads";
 import { getSettings } from "@/lib/data";
 import { emailConfigured, sendEmail } from "@/lib/email";
@@ -28,6 +28,20 @@ export async function setLeadStatus(fd: FormData) {
     .where(eq(leads.id, id));
   revalidatePath("/leads");
   revalidatePath(`/leads/${id}`);
+}
+
+/**
+ * Removes a lead for good (test entries, duplicates, spam). Admins only.
+ * Its sent-message history goes with it. Any client or quote made from it stays.
+ */
+export async function deleteLead(fd: FormData) {
+  await requireAdmin();
+  const id = Number(fd.get("id"));
+  if (!Number.isInteger(id) || id <= 0) return;
+  await db.delete(leads).where(eq(leads.id, id));
+  revalidatePath("/leads");
+  revalidatePath("/");
+  redirect("/leads");
 }
 
 /** Called when someone taps WhatsApp, Call or Email on a lead: starts the speed-to-lead clock. */

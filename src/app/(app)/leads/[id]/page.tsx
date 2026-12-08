@@ -11,7 +11,8 @@ import { emailConfigured } from "@/lib/email";
 import { todayISO } from "@/lib/dates";
 import { SiteVisitEmail } from "@/components/SiteVisitEmail";
 import { latestConsent } from "@/lib/contacts";
-import { quoteFromLead, setLeadStatus } from "@/app/actions/leads";
+import { deleteLead, quoteFromLead, setLeadStatus } from "@/app/actions/leads";
+import { ConfirmButton } from "@/components/forms";
 import type { Lead } from "@/db/schema";
 
 export const metadata = { title: "Lead" };
@@ -160,6 +161,19 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
               ))}
             </div>
           </section>
+
+          {user.role === "admin" ? (
+            <section className="card p-5">
+              <p className="label">Delete</p>
+              <form action={deleteLead}>
+                <input type="hidden" name="id" value={lead.id} />
+                <ConfirmButton className="btn-ghost w-full py-1.5 text-xs hover:text-brand" message={`Delete ${lead.name}'s lead for good? This can't be undone.`}>
+                  Delete this lead
+                </ConfirmButton>
+              </form>
+              <p className="mt-2 text-xs text-mute">For tests, duplicates and spam. Any client or quote made from it stays.</p>
+            </section>
+          ) : null}
         </div>
       </div>
     </>
