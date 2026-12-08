@@ -97,6 +97,12 @@ export const settings = pgTable("settings", {
   /** Floor space per guest used to match guests to tents */
   m2PerGuestSeated: doublePrecision("m2_per_guest_seated").notNull().default(1.5),
   m2PerGuestCocktail: doublePrecision("m2_per_guest_cocktail").notNull().default(1),
+  /** Google Business Profile "write a review" link, or a Place ID. Empty = review asks are off. */
+  reviewLink: text("review_link").notNull().default("https://g.page/r/Ce0Ju48enKgNEAI/review"),
+  /** Email the review ask automatically after the event. */
+  reviewAutoSend: boolean("review_auto_send").notNull().default(true),
+  /** Days after the event date before the ask goes out. */
+  reviewDelayDays: integer("review_delay_days").notNull().default(1),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -111,6 +117,10 @@ export const clients = pgTable(
     vatNumber: text("vat_number").notNull().default(""),
     address: text("address").notNull().default(""),
     notes: text("notes").notNull().default(""),
+    /** When we first asked this client for a Google review. One ask per client, ever. */
+    reviewRequestedAt: timestamp("review_requested_at", { withTimezone: true }),
+    /** Never ask this client for a review. */
+    reviewOptOut: boolean("review_opt_out").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("clients_name_idx").on(t.name)],

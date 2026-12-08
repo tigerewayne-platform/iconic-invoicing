@@ -6,6 +6,7 @@ import {
   dashboardStats,
   displayStatus,
   listDocuments,
+  getSettings,
   overviewActions,
   quoteConversion,
   receivablesAging,
@@ -15,6 +16,8 @@ import { formatDate } from "@/lib/dates";
 import { formatZAR } from "@/lib/money";
 import { PageHeader, Stat, StatusBadge } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
+import { emailConfigured } from "@/lib/email";
+import { dueReviewAsks } from "@/lib/reviews";
 
 const ALERT_CLS = {
   red: "bg-red-50 text-red-800 ring-1 ring-red-200",
@@ -41,6 +44,19 @@ export default async function Dashboard() {
     receivablesAging(),
     quoteConversion(),
   ]);
+  // Review asks the daily email can't cover (no email on file, or auto-send off): ask on WhatsApp from the invoice.
+  const st = await getSettings();
+  const autoEmail = st.reviewAutoSend && emailConfigured();
+  const manualReviews = (await dueReviewAsks(st)).filter((r) => !autoEmail || !r.client.email.includes("@"));
+  const alerts = [
+    ...actions.alerts,
+    ...manualReviews.slice(0, 3).map((r) => ({
+      tone: "grey" as const,
+      text: `Ask ${r.client.company || r.client.name} for a Google review`,
+      href: `/invoices/${r.doc.id}#review`,
+    })),
+    ...(manualReviews.length > 3 ? [{ tone: "grey" as const, text: `${manualReviews.length - 3} more clients to ask for a review`, href: "/invoices?status=paid" }] : []),
+  ];
   const cashTotal = cash.reduce((a, p) => a + p.value, 0);
   const bestCash = cash.reduce((a, p) => (p.value > a.value ? p : a), cash[0]);
   const bookedTotal = booked.reduce((a, p) => a + p.value, 0);
@@ -70,9 +86,9 @@ export default async function Dashboard() {
           </>
         }
       />
-      {actions.alerts.length > 0 ? (
+      {alerts.length > 0 ? (
         <div className="mb-6 flex flex-wrap gap-2" role="list" aria-label="Alerts">
-          {actions.alerts.map((al, i) => {
+          {alerts.map((al, i) => {
             const Icon = ALERT_ICON[al.tone];
             return (
               <Link key={i} href={al.href} role="listitem" className={`inline-flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition hover:brightness-95 ${ALERT_CLS[al.tone]}`}>

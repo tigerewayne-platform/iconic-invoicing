@@ -16,6 +16,9 @@ import { ConfirmButton, SubmitButton } from "./forms";
 import { PageHeader, StatusBadge } from "./ui";
 import { PaymentForm } from "./PaymentForm";
 import { SendPanel } from "./SendPanel";
+import { ReviewPanel } from "./ReviewPanel";
+import { reviewMessage, reviewUrl } from "@/lib/reviews";
+import { addDays } from "@/lib/dates";
 
 function StatusButton({ id, status, label, className = "btn-ghost" }: { id: number; status: string; label: string; className?: string }) {
   return (
@@ -41,6 +44,7 @@ export async function DocumentView({ id, type }: { id: number; type: "quote" | "
   const editable = isQuote ? doc.status !== "converted" : doc.status !== "void" && doc.amountPaid === 0;
   const link = `${appUrl()}/p/${doc.publicToken}`;
   const msg = documentMessage(doc, st, link);
+  const review = reviewMessage(doc.client, doc, st);
   const c = doc.client;
   const title = documentTitle(type, st, doc.vatEnabled);
 
@@ -326,6 +330,22 @@ export async function DocumentView({ id, type }: { id: number; type: "quote" | "
               body={msg.text}
               link={link}
               whatsapp={c.phone ? whatsappLink(c.phone, msg.text) : null}
+              emailReady={emailConfigured()}
+            />
+          ) : null}
+
+          {!isQuote && doc.status !== "void" && doc.status !== "draft" && reviewUrl(st) ? (
+            <ReviewPanel
+              clientId={c.id}
+              docId={doc.id}
+              askedOn={c.reviewRequestedAt ? formatDate(c.reviewRequestedAt.toISOString()) : null}
+              optOut={c.reviewOptOut}
+              eventDone={Boolean(doc.eventDate && doc.eventDate <= addDays(todayISO(), -st.reviewDelayDays))}
+              autoOn={st.reviewAutoSend}
+              to={c.email}
+              subject={review.subject}
+              body={review.text}
+              whatsapp={c.phone ? whatsappLink(c.phone, review.whatsapp) : null}
               emailReady={emailConfigured()}
             />
           ) : null}

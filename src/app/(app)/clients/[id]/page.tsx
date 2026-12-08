@@ -68,6 +68,14 @@ export default async function ClientPage({
           {c.address ? <p className="whitespace-pre-line text-mute">{c.address}</p> : null}
           {c.vatNumber ? <p className="text-mute">VAT {c.vatNumber}</p> : null}
           {c.notes ? <p className="rounded-md bg-paper p-3 text-xs text-mute">{c.notes}</p> : null}
+          <p className="text-xs text-mute">
+            Google review:{" "}
+            {c.reviewOptOut
+              ? "client asked not to be contacted"
+              : c.reviewRequestedAt
+                ? `asked on ${formatDate(c.reviewRequestedAt.toISOString())}`
+                : "not asked yet"}
+          </p>
           {docs.length === 0 ? (
             <form action={deleteClient} className="pt-2">
               <input type="hidden" name="id" value={c.id} />
