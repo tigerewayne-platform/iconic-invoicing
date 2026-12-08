@@ -59,6 +59,9 @@ export async function saveSettings(_: FormState, fd: FormData): Promise<FormStat
       siteVisitRoundTrips: Math.max(1, Math.round(n("siteVisitRoundTrips", 2))),
       m2PerGuestSeated: dec("m2PerGuestSeated", 1.5),
       m2PerGuestCocktail: dec("m2PerGuestCocktail", 1),
+      reviewLink: s("reviewLink"),
+      reviewAutoSend: fd.get("reviewAutoSend") === "on",
+      reviewDelayDays: Math.min(14, Math.max(0, Math.round(n("reviewDelayDays", 1)))),
       updatedAt: new Date(),
     })
     .where(eq(settings.id, 1));

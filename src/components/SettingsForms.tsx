@@ -121,6 +121,25 @@ export function BusinessSettings({ st, admin }: { st: Settings; admin: boolean }
         </section>
 
         <section className="card p-6">
+          <h2 className="mb-1 font-serif text-xl font-semibold text-ink">Google reviews</h2>
+          <p className="mb-4 text-sm text-mute">
+            After an event on a paid or part-paid invoice, the client gets one email asking for a Google review. Every client gets the same ask, which is
+            what Google&apos;s rules require. Clients without an email show on the Overview so you can ask on WhatsApp.
+          </p>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <In st={st} name="reviewLink" label="Review link or Place ID" className="sm:col-span-3" placeholder="https://g.page/r/.../review" />
+            <label className="flex items-center gap-2 text-sm text-ink sm:col-span-2">
+              <input type="checkbox" name="reviewAutoSend" defaultChecked={st.reviewAutoSend} className="accent-brand" />
+              Email the ask automatically
+            </label>
+            <label>
+              <span className="label">Days after the event</span>
+              <input name="reviewDelayDays" type="number" min={0} max={14} className="input" defaultValue={st.reviewDelayDays} />
+            </label>
+          </div>
+        </section>
+
+        <section className="card p-6">
           <h2 className="mb-4 font-serif text-xl font-semibold text-ink">Default terms</h2>
           <div className="grid gap-4 lg:grid-cols-2">
             <label>

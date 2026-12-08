@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { SESSION_COOKIE, verifySession } from "@/lib/session";
 
-const PUBLIC = ["/login", "/setup", "/forgot-password", "/reset-password", "/p/", "/api/public/"];
+const PUBLIC = ["/login", "/setup", "/forgot-password", "/reset-password", "/p/", "/api/public/", "/api/cron/"];
 
 const LEADS_ONLY = ["/leads", "/settings", "/change-password"];
 
