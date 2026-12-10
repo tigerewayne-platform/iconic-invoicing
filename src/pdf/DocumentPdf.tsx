@@ -1,10 +1,11 @@
-import { Document as PdfDoc, Page, Text, View } from "@react-pdf/renderer";
+import { Document as PdfDoc, Link, Page, Text, View } from "@react-pdf/renderer";
 import type { Settings } from "@/db/schema";
 import type { FullDocument } from "@/lib/data";
 import { formatDate } from "@/lib/dates";
 import { formatZAR } from "@/lib/money";
 import { C, s } from "./theme";
 import { Banking, Footer, FromBlock, Header, Lines } from "./parts";
+import { keyTerms, TERMS_URL, TERMS_URL_LABEL } from "@/lib/terms";
 
 function qty(n: number) {
   return Number.isInteger(n) ? String(n) : n.toFixed(2);
@@ -142,6 +143,18 @@ export function DocumentPdf({ doc, st }: { doc: FullDocument; st: Settings }) {
                 <Text style={s.terms}>{doc.terms}</Text>
               </View>
             ) : null}
+          </View>
+          <View style={{ marginTop: 18 }}>
+            <Text style={s.label} minPresenceAhead={40}>
+              Key terms
+            </Text>
+            <Text style={s.terms}>{keyTerms(doc.depositPercent).map((t) => `•  ${t}`).join("\n")}</Text>
+            <Text style={[s.terms, { marginTop: 4 }]}>
+              Full Terms and Conditions:{" "}
+              <Link src={TERMS_URL} style={{ color: C.red, textDecoration: "none" }}>
+                {TERMS_URL_LABEL}
+              </Link>
+            </Text>
           </View>
           {isQuote && doc.acceptedAt ? (
             <Text style={[s.muted, { marginTop: 14 }]}>
