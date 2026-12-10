@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { acceptQuote } from "@/app/actions/public";
 import { FormMessage, SubmitButton } from "./forms";
+import { TERMS_URL } from "@/lib/terms";
 
 export function AcceptForm({ token, defaultName }: { token: string; defaultName: string }) {
   const [state, action] = useActionState(acceptQuote, undefined);
@@ -22,7 +23,13 @@ export function AcceptForm({ token, defaultName }: { token: string; defaultName:
       </label>
       <label className="flex items-start gap-2 text-xs text-mute">
         <input type="checkbox" name="agree" className="mt-0.5 accent-brand" />
-        I accept this quotation and its terms, and understand a deposit is needed to secure the date.
+        <span>
+          I accept this quotation and the{" "}
+          <a href={TERMS_URL} target="_blank" rel="noopener" className="text-brand underline underline-offset-2">
+            Terms and Conditions
+          </a>
+          , and understand a deposit is needed to secure the date.
+        </span>
       </label>
       <FormMessage state={state} />
       <SubmitButton className="btn-primary w-full" pendingText="Confirming…">

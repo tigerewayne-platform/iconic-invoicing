@@ -6,6 +6,7 @@ import { formatZAR } from "@/lib/money";
 import { documentTitle } from "@/pdf/DocumentPdf";
 import { PublicShell } from "@/components/PublicShell";
 import { AcceptForm } from "@/components/AcceptForm";
+import { keyTerms, TERMS_URL } from "@/lib/terms";
 
 export const metadata = { title: "Your document", robots: { index: false } };
 
@@ -141,6 +142,20 @@ export default async function PublicDoc({ params }: { params: Promise<{ token: s
           )}
         </aside>
       </div>
+
+      <section className="card mt-6 p-5">
+        <div className="mb-3 flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
+          <h2 className="font-serif text-xl font-semibold text-ink">Key terms</h2>
+          <a href={TERMS_URL} target="_blank" rel="noopener" className="text-sm font-medium text-brand underline underline-offset-2">
+            Read the full Terms and Conditions
+          </a>
+        </div>
+        <ul className="list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-mute">
+          {keyTerms(doc.depositPercent).map((t) => (
+            <li key={t}>{t}</li>
+          ))}
+        </ul>
+      </section>
     </PublicShell>
   );
 }
