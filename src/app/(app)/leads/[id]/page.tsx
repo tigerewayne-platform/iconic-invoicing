@@ -62,6 +62,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
     ["First reply", replied === null ? "Not yet" : replied === 0 ? "Under a minute" : `${replied} min after it came in`],
     ["Came from", src.import ? "Imported" : channel(src)],
     ["Marketing", consent ? (consent.granted ? `Yes, ${consent.source === "website_form" ? "ticked the box on the website" : "recorded"} ${saDateTime(consent.createdAt)}` : "No, opted out") : "Not asked: reply about their enquiry only"],
+    ["Terms", lead.termsAcceptedAt ? `Accepted on the website ${saDateTime(lead.termsAcceptedAt)}${lead.termsVersion ? ` (version ${lead.termsVersion})` : ""}` : "Not recorded"],
     ...(src.utm_campaign ? [["Campaign", src.utm_campaign] as [string, React.ReactNode]] : []),
     ...(lead.pageUrl ? [["Page", lead.pageUrl.replace(/^https?:\/\/(www\.)?/, "")] as [string, React.ReactNode]] : []),
   ];
