@@ -27,6 +27,8 @@ export const leadInput = z.object({
   source: z.record(z.string(), z.string()).optional(),
   marketing_consent: z.union([z.boolean(), z.string()]).optional().transform((v) => v === true || v === "true" || v === "yes" || v === "on"),
   consent_text: str(500),
+  terms_accepted: z.union([z.boolean(), z.string()]).optional().transform((v) => v === true || v === "true" || v === "yes" || v === "on"),
+  terms_version: str(40),
   _gotcha: str(200),
 });
 export type LeadInput = z.infer<typeof leadInput>;
@@ -69,6 +71,8 @@ export async function createLead(input: LeadInput): Promise<{ lead: Lead; duplic
       message: input.message,
       pageUrl: input.page_url,
       source,
+      termsAcceptedAt: input.terms_accepted ? new Date() : null,
+      termsVersion: input.terms_accepted ? input.terms_version : "",
     })
     .returning();
   return { lead, duplicate: false };

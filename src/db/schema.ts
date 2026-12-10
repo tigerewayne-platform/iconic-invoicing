@@ -277,6 +277,10 @@ export const leads = pgTable(
     seenAt: timestamp("seen_at", { withTimezone: true }),
     /** When someone first replied (WhatsApp, call or quote). Used for speed-to-lead. */
     contactedAt: timestamp("contacted_at", { withTimezone: true }),
+    /** When the visitor ticked "I accept the Terms and Conditions" on the website form. Null = not recorded (older leads, imports). */
+    termsAcceptedAt: timestamp("terms_accepted_at", { withTimezone: true }),
+    /** Which version of the website terms they accepted, e.g. the page's "last updated" date. */
+    termsVersion: text("terms_version").notNull().default(""),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("leads_created_idx").on(t.createdAt), index("leads_status_idx").on(t.status)],
