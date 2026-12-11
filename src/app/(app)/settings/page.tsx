@@ -3,6 +3,9 @@ import { db } from "@/db";
 import { users } from "@/db/schema";
 import { requireUser } from "@/lib/auth";
 import { getSettings } from "@/lib/data";
+import { appUrl } from "@/lib/email";
+import { waConfig, waConfigured } from "@/lib/whatsapp";
+import { geminiConfigured } from "@/lib/gemini";
 import { emailConfigured } from "@/lib/email";
 import { PageHeader } from "@/components/ui";
 import { BusinessSettings, PasswordForm, TeamSettings } from "@/components/SettingsForms";
@@ -32,7 +35,11 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         </p>
       ) : null}
       <div className="space-y-6">
-        <BusinessSettings st={st} admin={admin} />
+        <BusinessSettings
+          st={st}
+          admin={admin}
+          wa={{ meta: waConfigured(), gemini: geminiConfigured(), template: Boolean(waConfig().leadTemplate), webhookUrl: `${appUrl()}/api/public/whatsapp` }}
+        />
         <TeamSettings users={team.map((u) => ({ id: u.id, name: u.name, email: u.email, role: u.role }))} meId={me.id} admin={admin} />
         <PasswordForm />
         <section className="card p-6 text-sm">

@@ -14,7 +14,9 @@ function In({ name, label, st, type = "text", className = "", placeholder }: { n
   );
 }
 
-export function BusinessSettings({ st, admin }: { st: Settings; admin: boolean }) {
+export type WaSetup = { meta: boolean; gemini: boolean; template: boolean; webhookUrl: string };
+
+export function BusinessSettings({ st, admin, wa }: { st: Settings; admin: boolean; wa: WaSetup }) {
   const [state, action] = useActionState(saveSettings, undefined);
   const [vat, setVat] = useState(st.vatRegistered);
   return (
@@ -137,6 +139,42 @@ export function BusinessSettings({ st, admin }: { st: Settings; admin: boolean }
               <input name="reviewDelayDays" type="number" min={0} max={14} className="input" defaultValue={st.reviewDelayDays} />
             </label>
           </div>
+        </section>
+
+        <section className="card p-6">
+          <h2 className="mb-1 font-serif text-xl font-semibold text-ink">WhatsApp assistant</h2>
+          <p className="mb-4 text-sm text-mute">
+            Gemini answers WhatsApp chats and new website leads by itself: it asks for the date, venue, guests and ground, gives a rough tent-only
+            ballpark from your tent prices, then hands the chat to you for the quote. It never confirms a booking, a date or a final price. Each lead
+            page shows the chat and a button to take over.
+          </p>
+          <ul className="mb-4 space-y-1 text-sm">
+            <li className={wa.meta ? "text-emerald-700" : "text-mute"}>{wa.meta ? "✓" : "○"} WhatsApp Cloud API connected</li>
+            <li className={wa.gemini ? "text-emerald-700" : "text-mute"}>{wa.gemini ? "✓" : "○"} Gemini API key added</li>
+            <li className={wa.template ? "text-emerald-700" : "text-mute"}>
+              {wa.template ? "✓ First-message template set: website leads get a WhatsApp within seconds" : "○ No first-message template yet: the assistant only answers people who message you"}
+            </li>
+          </ul>
+          {wa.meta ? null : (
+            <p className="mb-4 text-xs text-mute">
+              Webhook URL for Meta: <code className="rounded bg-paper px-1">{wa.webhookUrl}</code>. The keys go in Vercel, see the README.
+            </p>
+          )}
+          <label className="mb-4 flex items-center gap-2 text-sm text-ink">
+            <input type="checkbox" name="waAssistantEnabled" defaultChecked={st.waAssistantEnabled} className="accent-brand" />
+            Let the assistant reply on WhatsApp
+          </label>
+          <label>
+            <span className="label">What the assistant should know</span>
+            <textarea
+              name="waAssistantNotes"
+              rows={5}
+              className="input text-sm"
+              defaultValue={st.waAssistantNotes}
+              placeholder={"We cover Cape Town, the Winelands and the West Coast.\nBook at least 3 weeks ahead for December.\nWe install the day before and take down the day after.\nWe don't do marquees or frame tents."}
+            />
+            <span className="mt-1 block text-xs text-mute">Plain facts only. It won&apos;t say anything about prices beyond the ballpark.</span>
+          </label>
         </section>
 
         <section className="card p-6">

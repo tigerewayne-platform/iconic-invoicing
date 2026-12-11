@@ -13,6 +13,7 @@ Quotes, invoices and receipts for Iconic Stretch Tents. Separate from the market
 - **Clients** with history and amounts owing.
 - **Overview** with outstanding, overdue, open quotes, cash received this month, and upcoming events.
 - **Google review asks**: the day after an event on a paid or part-paid invoice, the client gets one email with the review link (daily Vercel Cron at 10:00 SAST). Every client gets the same ask, no filtering for happy clients, which Google forbids. Clients without an email show on the Overview for a one-tap WhatsApp ask. Each client is asked once, can opt out, and events older than 30 days are never emailed automatically.
+- **WhatsApp assistant (Gemini)**: answers WhatsApp messages and new website leads by itself, 24/7. It asks for the event date, venue, guests, seated or standing, and the ground (and reads venue photos and voice notes), gives a tent-only ballpark worked out from your tent prices, saves everything on the lead, then hands the chat to you with a phone alert. It never confirms a booking, a date, a site visit or a final price: those checks run in code on every reply, not only in the prompt. Take over or hand back from the lead page, or (with coexistence) just reply from your phone.
 - **Settings**: business and banking details, VAT switch (off: plain "Invoice"; on: "Tax Invoice" with VAT number and 15%), number prefixes and next numbers, default terms, team logins (admin / staff).
 
 ## Stack
@@ -32,6 +33,18 @@ Next.js 16 (App Router, server actions), Postgres via Drizzle ORM, `@react-pdf/r
 4. Deploy. The build runs the database migrations and seeds the catalogue automatically.
 5. Open the site, you'll land on **first-time setup** to create the admin login. Then fill in Settings (banking details first) and set catalogue prices.
 6. Optional: add the domain `billing.iconicstretchtents.co.za` under Domains.
+
+## WhatsApp assistant
+
+What it needs from you, once:
+
+1. **Meta app.** In [developers.facebook.com](https://developers.facebook.com) create a Business app, add the WhatsApp product, and add your number. If the number is on the WhatsApp Business app and you want to keep using the app, onboard it with *coexistence* through a Meta partner (e.g. 360dialog). Otherwise the number moves to the Cloud API and you reply from the lead page.
+2. **Keys in Vercel**: `WHATSAPP_ACCESS_TOKEN` (a permanent System User token with `whatsapp_business_messaging`), `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_APP_SECRET` (App settings > Basic), `WHATSAPP_VERIFY_TOKEN` (any random string), `GEMINI_API_KEY` (Google AI Studio, on a paid tier so chats aren't used for training). Redeploy.
+3. **Webhook.** WhatsApp > Configuration: callback URL `https://<this app>/api/public/whatsapp`, verify token as above. Subscribe to `messages` (and `smb_message_echoes` with coexistence).
+4. **First-message template** (optional, for website leads). In WhatsApp Manager create a Utility template, e.g. name `lead_first_reply`, body: *"Hi {{1}}, thanks for your stretch tent enquiry with Iconic Stretch Tents. I'm the Iconic assistant and I'll help get your quote moving. What date is your event, and where is it?"* Once approved, set `WHATSAPP_LEAD_TEMPLATE=lead_first_reply`. Meta only lets a business start a chat with a template; their reply opens a 24 hour window where the assistant chats freely.
+5. **Settings > WhatsApp assistant**: tick *Let the assistant reply*, and add the facts it should know (areas you cover, lead times). Set tent prices in the Catalogue so the ballpark works.
+
+How it behaves: messages are saved before Meta gets its answer, so nothing is lost. It waits about 4 seconds so three quick messages get one reply. It hands the chat to you (phone alert, "Your turn" on the Leads list) when it has the date, venue, guests and ground, when the client asks for a person, wants to book or pay, complains, or asks something it can't answer, after 20 replies, or if a reply fails a check (booking claim, an amount it wasn't given, an outside link). "STOP" is honoured in code and recorded as a marketing opt-out. Meta's rules since January 2026 allow AI that serves your own business but not general chatbots, so it declines anything that isn't about tents.
 
 ## Local development
 

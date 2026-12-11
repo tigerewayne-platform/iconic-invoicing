@@ -103,6 +103,10 @@ export const settings = pgTable("settings", {
   reviewAutoSend: boolean("review_auto_send").notNull().default(true),
   /** Days after the event date before the ask goes out. */
   reviewDelayDays: integer("review_delay_days").notNull().default(1),
+  /** WhatsApp assistant (Gemini) answers new WhatsApp chats and website leads by itself. Off until switched on. */
+  waAssistantEnabled: boolean("wa_assistant_enabled").notNull().default(false),
+  /** Extra things the assistant should know (areas served, lead times, what's included). Plain text, written by the owner. */
+  waAssistantNotes: text("wa_assistant_notes").notNull().default(""),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -281,9 +285,49 @@ export const leads = pgTable(
     termsAcceptedAt: timestamp("terms_accepted_at", { withTimezone: true }),
     /** Which version of the website terms they accepted, e.g. the page's "last updated" date. */
     termsVersion: text("terms_version").notNull().default(""),
+    /** website | whatsapp | import */
+    channel: text("channel").notNull().default("website"),
+    /** WhatsApp number in international digits (27821234567). Set once the lead has a WhatsApp chat. */
+    waId: text("wa_id").notNull().default(""),
+    /** auto = the assistant replies, human = a person has the chat, off = never started */
+    botMode: text("bot_mode").notNull().default("off"),
+    /** When the assistant passed the chat to a person, and why. */
+    handoffAt: timestamp("handoff_at", { withTimezone: true }),
+    handoffReason: text("handoff_reason").notNull().default(""),
+    /** Last message from the client on WhatsApp. Free-form replies are only allowed for 24 hours after it. */
+    waLastInboundAt: timestamp("wa_last_inbound_at", { withTimezone: true }),
+    /** What the assistant learned that has no column of its own: layout, ground, venue name, extras wanted. */
+    botNotes: jsonb("bot_notes").$type<Record<string, string>>().notNull().default({}),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [index("leads_created_idx").on(t.createdAt), index("leads_status_idx").on(t.status)],
+  (t) => [index("leads_created_idx").on(t.createdAt), index("leads_status_idx").on(t.status), index("leads_wa_idx").on(t.waId)],
+);
+
+/** Every WhatsApp message in and out, per lead. */
+export const waMessages = pgTable(
+  "wa_messages",
+  {
+    id: serial("id").primaryKey(),
+    leadId: integer("lead_id")
+      .notNull()
+      .references(() => leads.id, { onDelete: "cascade" }),
+    /** in = from the client, out = from us */
+    direction: text("direction").notNull(),
+    /** client | assistant | staff (sent from this app) | phone (sent from the WhatsApp Business app) | system */
+    author: text("author").notNull(),
+    /** text, template, image, audio, document, ... */
+    kind: text("kind").notNull().default("text"),
+    body: text("body").notNull().default(""),
+    /** WhatsApp message id. Unique, so a webhook Meta sends twice is only saved once. */
+    waMessageId: text("wa_message_id"),
+    /** sent, delivered, read, failed (outgoing only) */
+    status: text("status").notNull().default(""),
+    /** Media id, error details, what the assistant extracted, etc. */
+    meta: jsonb("meta").$type<Record<string, unknown>>().notNull().default({}),
+    userName: text("user_name").notNull().default(""),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("wa_messages_lead_idx").on(t.leadId, t.createdAt), uniqueIndex("wa_messages_wamid_idx").on(t.waMessageId)],
 );
 
 /** What was sent to a lead from the app (site visit email etc.), so the lead page shows the full history. */
@@ -371,4 +415,5 @@ export type DocumentLine = typeof documentLines.$inferSelect;
 export type Payment = typeof payments.$inferSelect;
 export type Lead = typeof leads.$inferSelect;
 export type LeadMessage = typeof leadMessages.$inferSelect;
+export type WaMessage = typeof waMessages.$inferSelect;
 export type MarketingConsent = typeof marketingConsents.$inferSelect;

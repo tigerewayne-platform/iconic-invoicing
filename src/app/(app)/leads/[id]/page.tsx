@@ -14,6 +14,10 @@ import { latestConsent } from "@/lib/contacts";
 import { deleteLead, quoteFromLead, setLeadStatus } from "@/app/actions/leads";
 import { ConfirmButton } from "@/components/forms";
 import type { Lead } from "@/db/schema";
+import { WhatsAppChat } from "@/components/WhatsAppChat";
+import { assistantReady, waHistory } from "@/lib/wa-assistant";
+import { windowOpen } from "@/lib/whatsapp";
+import { getSettings } from "@/lib/data";
 
 export const metadata = { title: "Lead" };
 export const dynamic = "force-dynamic";
@@ -47,7 +51,22 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
   const wa = whatsappNumber(lead.phone);
   const waHref = wa ? `https://wa.me/${wa}?text=${encodeURIComponent(firstReplyMessage(lead, user.name.split(" ")[0]))}` : "";
   const replied = minutesToReply(lead);
-  const [history, consent] = await Promise.all([leadHistory(lead.id), latestConsent(lead.email, lead.phone)]);
+  const [history, consent, chat, st] = await Promise.all([leadHistory(lead.id), latestConsent(lead.email, lead.phone), waHistory(lead.id), getSettings()]);
+  const notes = lead.botNotes ?? {};
+  const chatLines = chat.map((m) => {
+    const meta = m.meta as { summary?: string; blocked?: string; error?: string };
+    return {
+      id: m.id,
+      direction: m.direction,
+      author: m.author,
+      kind: m.kind,
+      body: m.body,
+      status: m.status,
+      at: saDateTime(m.createdAt),
+      userName: m.userName,
+      note: [meta.summary, meta.blocked ? `Held back: ${meta.blocked}` : "", meta.error ? `Error: ${meta.error}` : ""].filter(Boolean).join(" · "),
+    };
+  });
   const draft = siteVisitDraft(lead, todayISO());
   const src = lead.source ?? {};
 
@@ -57,10 +76,15 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
     ["Where", lead.area || "Not given"],
     ["Event date", lead.eventDate ? formatDate(lead.eventDate) : "Not given"],
     ["Guests", lead.guests ?? "Not sure yet"],
+    ...(notes.layout ? [["Layout", notes.layout] as [string, React.ReactNode]] : []),
+    ...(notes.ground ? [["Ground", notes.ground] as [string, React.ReactNode]] : []),
+    ...(notes.venue ? [["Venue (chat)", notes.venue] as [string, React.ReactNode]] : []),
+    ...(notes.extras ? [["Extras", notes.extras] as [string, React.ReactNode]] : []),
+    ...(notes.site_visit ? [["Site visit", `${notes.site_visit} (asked for, not confirmed)`] as [string, React.ReactNode]] : []),
     ...(lead.eventType ? [["Event", lead.eventType] as [string, React.ReactNode]] : []),
     ["Sent", `${saDateTime(lead.createdAt)} (${leadAge(lead.createdAt)})`],
     ["First reply", replied === null ? "Not yet" : replied === 0 ? "Under a minute" : `${replied} min after it came in`],
-    ["Came from", src.import ? "Imported" : channel(src)],
+    ["Came from", src.import ? "Imported" : lead.channel === "whatsapp" ? "WhatsApp message" : channel(src)],
     ["Marketing", consent ? (consent.granted ? `Yes, ${consent.source === "website_form" ? "ticked the box on the website" : "recorded"} ${saDateTime(consent.createdAt)}` : "No, opted out") : "Not asked: reply about their enquiry only"],
     ["Terms", lead.termsAcceptedAt ? `Accepted on the website ${saDateTime(lead.termsAcceptedAt)}${lead.termsVersion ? ` (version ${lead.termsVersion})` : ""}` : "Not recorded"],
     ...(src.utm_campaign ? [["Campaign", src.utm_campaign] as [string, React.ReactNode]] : []),
@@ -93,6 +117,18 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
             <LeadContact id={lead.id} waHref={waHref} phone={lead.phone} email={lead.email} emailSubject="Your stretch tent quote" />
             {waHref ? <p className="mt-3 text-xs text-mute">WhatsApp opens with a short hello ready to send, so they know you&apos;re on it while you build the quote.</p> : null}
           </section>
+
+          {lead.waId ? (
+            <WhatsAppChat
+              id={lead.id}
+              name={lead.name}
+              lines={chatLines}
+              mode={lead.botMode}
+              handoffReason={lead.handoffReason}
+              canReply={windowOpen(lead.waLastInboundAt)}
+              assistantOn={assistantReady(st)}
+            />
+          ) : null}
 
           <section className="card overflow-hidden">
             <dl className="divide-y divide-line/70 text-sm">
