@@ -150,9 +150,9 @@ export function BusinessSettings({ st, admin, wa }: { st: Settings; admin: boole
           </p>
           <ul className="mb-4 space-y-1 text-sm">
             <li className={wa.meta ? "text-emerald-700" : "text-mute"}>{wa.meta ? "✓" : "○"} WhatsApp Cloud API connected</li>
-            <li className={wa.gemini ? "text-emerald-700" : "text-mute"}>{wa.gemini ? "✓" : "○"} Gemini API key added</li>
+            <li className={wa.gemini ? "text-emerald-700" : "text-mute"}>{wa.gemini ? "✓ Gemini API key added" : "○ No Gemini key yet: chats are saved on leads and you reply yourself"}</li>
             <li className={wa.template ? "text-emerald-700" : "text-mute"}>
-              {wa.template ? "✓ First-message template set: website leads get a WhatsApp within seconds" : "○ No first-message template yet: the assistant only answers people who message you"}
+              {wa.template ? "✓ First-message template set: website leads get a WhatsApp within seconds" : "○ No first-message template yet: website leads don't get a WhatsApp first"}
             </li>
           </ul>
           {wa.meta ? null : (

@@ -243,7 +243,9 @@ export async function startWebsiteLeadChat(lead: Lead) {
   const st = await getSettings();
   const tpl = waConfig().leadTemplate;
   const waId = toWaId(lead.phone);
-  if (!assistantReady(st) || !tpl || !waId) return;
+  // Sent whenever WhatsApp and a template are set up, with or without Gemini: an instant hello either way.
+  if (!waConfigured() || !tpl || !waId) return;
+  const auto = assistantReady(st);
   const first = lead.name.split(" ")[0] || "there";
   let id = "";
   let error = "";
@@ -267,7 +269,7 @@ export async function startWebsiteLeadChat(lead: Lead) {
     .update(leads)
     .set({
       waId,
-      botMode: "auto",
+      botMode: auto ? "auto" : "human",
       ...(error ? {} : { contactedAt: sql`coalesce(${leads.contactedAt}, now())`, status: sql`case when ${leads.status} = 'new' then 'contacted'::lead_status else ${leads.status} end` }),
     })
     .where(eq(leads.id, lead.id));
@@ -282,7 +284,7 @@ function transcript(history: WaMessage[], businessName: string) {
   return history
     .map((m) => {
       const extra = (m.meta as { summary?: string }).summary;
-      const body = m.kind === "template" ? "[Our first message: thanks for your enquiry, the assistant will help get your quote moving]" : m.body || `[${m.kind}]`;
+      const body = m.kind === "template" ? "[Our first message: thanks for your enquiry, we've got your details and we're on it]" : m.body || `[${m.kind}]`;
       return `[${sast(m.createdAt)}] ${who[m.author] ?? m.author}: ${body}${m.kind !== "text" && m.kind !== "template" ? ` (${m.kind}${extra ? `: ${extra}` : ""})` : ""}`;
     })
     .join("\n");
