@@ -1,6 +1,7 @@
 import { after } from "next/server";
 import { createLead, leadInput, notifyNewLead } from "@/lib/leads";
 import { recordConsent } from "@/lib/contacts";
+import { startWebsiteLeadChat } from "@/lib/wa-assistant";
 
 /**
  * Website quote form posts here (iconicstretchtents.co.za -> this app).
@@ -75,7 +76,11 @@ export async function POST(req: Request) {
         leadId: lead.id,
       }).catch((e) => console.error("[lead] consent save failed", e));
     }
-    if (!duplicate) after(() => notifyNewLead(lead));
+    if (!duplicate) {
+      after(() => notifyNewLead(lead));
+      // WhatsApp assistant (if switched on): first message to their cell within seconds.
+      after(() => startWebsiteLeadChat(lead).catch((e) => console.error("[lead] whatsapp start failed", e)));
+    }
     return json({ ok: true, id: lead.id }, 200, headers);
   } catch (e) {
     console.error("[lead] save failed", e);

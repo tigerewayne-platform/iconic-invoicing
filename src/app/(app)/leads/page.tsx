@@ -22,7 +22,7 @@ export default async function Leads({ searchParams }: { searchParams: Promise<{ 
   const [rows, speed] = await Promise.all([listLeads(status), replySpeed()]);
   return (
     <>
-      <PageHeader eyebrow="Website" title="Leads" />
+      <PageHeader eyebrow="Website and WhatsApp" title="Leads" />
       <LeadAlerts publicKey={vapidPublicKey()} />
 
       {speed.total > 0 ? (
@@ -63,7 +63,14 @@ export default async function Leads({ searchParams }: { searchParams: Promise<{ 
               <Link href={`/leads/${l.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-paper sm:px-5">
                 <span className={`h-2 w-2 shrink-0 rounded-full ${l.seenAt ? "bg-transparent" : "bg-brand"}`} aria-label={l.seenAt ? undefined : "New"} />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium text-ink">{l.name}</p>
+                  <p className="truncate text-sm font-medium text-ink">
+                    {l.name}
+                    {l.waId ? (
+                      <span className={`ml-2 rounded px-1.5 py-0.5 align-middle text-[10px] font-medium ${l.botMode === "auto" ? "bg-emerald-50 text-emerald-800" : "bg-paper text-mute"}`}>
+                        {l.botMode === "auto" ? "Assistant on it" : l.handoffAt ? "Your turn" : "WhatsApp"}
+                      </span>
+                    ) : null}
+                  </p>
                   <p className="truncate text-xs text-mute">{leadSummary(l) || l.phone || l.email}</p>
                 </div>
                 <div className="shrink-0 text-right">

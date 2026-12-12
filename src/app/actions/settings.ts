@@ -62,6 +62,8 @@ export async function saveSettings(_: FormState, fd: FormData): Promise<FormStat
       reviewLink: s("reviewLink"),
       reviewAutoSend: fd.get("reviewAutoSend") === "on",
       reviewDelayDays: Math.min(14, Math.max(0, Math.round(n("reviewDelayDays", 1)))),
+      waAssistantEnabled: fd.get("waAssistantEnabled") === "on",
+      waAssistantNotes: s("waAssistantNotes").slice(0, 3000),
       updatedAt: new Date(),
     })
     .where(eq(settings.id, 1));

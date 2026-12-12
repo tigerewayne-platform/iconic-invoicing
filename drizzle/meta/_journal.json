@@ -85,6 +85,13 @@
       "when": 1796913895244,
       "tag": "0011_lead_terms_acceptance",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797030424576,
+      "tag": "0012_whatsapp_assistant",
+      "breakpoints": true
     }
   ]
 }

@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { addUser, changePassword, removeUser, saveSettings } from "@/app/actions/settings";
+import { connect360Webhook } from "@/app/actions/whatsapp";
 import type { Settings } from "@/db/schema";
 import { ConfirmButton, FormMessage, SubmitButton } from "./forms";
 
@@ -14,7 +15,9 @@ function In({ name, label, st, type = "text", className = "", placeholder }: { n
   );
 }
 
-export function BusinessSettings({ st, admin }: { st: Settings; admin: boolean }) {
+export type WaSetup = { meta: boolean; gemini: boolean; template: boolean; webhookUrl: string; provider: "meta" | "360dialog" };
+
+export function BusinessSettings({ st, admin, wa }: { st: Settings; admin: boolean; wa: WaSetup }) {
   const [state, action] = useActionState(saveSettings, undefined);
   const [vat, setVat] = useState(st.vatRegistered);
   return (
@@ -140,6 +143,43 @@ export function BusinessSettings({ st, admin }: { st: Settings; admin: boolean }
         </section>
 
         <section className="card p-6">
+          <h2 className="mb-1 font-serif text-xl font-semibold text-ink">WhatsApp assistant</h2>
+          <p className="mb-4 text-sm text-mute">
+            Gemini answers WhatsApp chats and new website leads by itself: it asks for the date, venue, guests and ground, gives a rough tent-only
+            ballpark from your tent prices, then hands the chat to you for the quote. It never confirms a booking, a date or a final price. Each lead
+            page shows the chat and a button to take over.
+          </p>
+          <ul className="mb-4 space-y-1 text-sm">
+            <li className={wa.meta ? "text-emerald-700" : "text-mute"}>{wa.meta ? "✓" : "○"} WhatsApp {wa.provider === "360dialog" ? "connected through 360dialog" : "Cloud API connected"}</li>
+            <li className={wa.gemini ? "text-emerald-700" : "text-mute"}>{wa.gemini ? "✓ Gemini API key added" : "○ No Gemini key yet: chats are saved on leads and you reply yourself"}</li>
+            <li className={wa.template ? "text-emerald-700" : "text-mute"}>
+              {wa.template ? "✓ First-message template set: website leads get a WhatsApp within seconds" : "○ No first-message template yet: website leads don't get a WhatsApp first"}
+            </li>
+          </ul>
+          {wa.provider === "360dialog" && wa.meta && admin ? <Connect360 /> : null}
+          {wa.meta ? null : (
+            <p className="mb-4 text-xs text-mute">
+              Webhook URL for Meta: <code className="rounded bg-paper px-1">{wa.webhookUrl}</code>. The keys go in Vercel, see the README.
+            </p>
+          )}
+          <label className="mb-4 flex items-center gap-2 text-sm text-ink">
+            <input type="checkbox" name="waAssistantEnabled" defaultChecked={st.waAssistantEnabled} className="accent-brand" />
+            Let the assistant reply on WhatsApp
+          </label>
+          <label>
+            <span className="label">What the assistant should know</span>
+            <textarea
+              name="waAssistantNotes"
+              rows={5}
+              className="input text-sm"
+              defaultValue={st.waAssistantNotes}
+              placeholder={"We cover Cape Town, the Winelands and the West Coast.\nBook at least 3 weeks ahead for December.\nWe install the day before and take down the day after.\nWe don't do marquees or frame tents."}
+            />
+            <span className="mt-1 block text-xs text-mute">Plain facts only. It won&apos;t say anything about prices beyond the ballpark.</span>
+          </label>
+        </section>
+
+        <section className="card p-6">
           <h2 className="mb-4 font-serif text-xl font-semibold text-ink">Default terms</h2>
           <div className="grid gap-4 lg:grid-cols-2">
             <label>
@@ -227,5 +267,21 @@ export function PasswordForm() {
         </div>
       </form>
     </section>
+  );
+}
+
+/** 360dialog: one tap points the number's webhooks at this app. Its own form, so it sits outside the settings form. */
+function Connect360() {
+  const [state, action] = useActionState(connect360Webhook, undefined);
+  return (
+    <div className="mb-4 rounded-lg bg-paper p-3 text-sm">
+      <p className="mb-2 text-mute">Once the keys are in, connect the webhook so messages reach this app. Do it again if you change the secret.</p>
+      <button type="submit" formAction={action} formNoValidate className="btn-dark py-1.5 text-xs">
+        Connect WhatsApp webhook
+      </button>
+      <div className="mt-2">
+        <FormMessage state={state} />
+      </div>
+    </div>
   );
 }
