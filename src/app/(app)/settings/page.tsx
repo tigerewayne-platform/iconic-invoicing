@@ -38,7 +38,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         <BusinessSettings
           st={st}
           admin={admin}
-          wa={{ meta: waConfigured(), gemini: geminiConfigured(), template: Boolean(waConfig().leadTemplate), webhookUrl: `${appUrl()}/api/public/whatsapp` }}
+          wa={{ meta: waConfigured(), gemini: geminiConfigured(), template: Boolean(waConfig().leadTemplate), webhookUrl: `${appUrl()}/api/public/whatsapp`, provider: waConfig().provider }}
         />
         <TeamSettings users={team.map((u) => ({ id: u.id, name: u.name, email: u.email, role: u.role }))} meId={me.id} admin={admin} />
         <PasswordForm />

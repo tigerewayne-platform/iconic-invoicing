@@ -1,6 +1,6 @@
 import { after } from "next/server";
 import { timingSafeEqual } from "crypto";
-import { validSignature, waConfig } from "@/lib/whatsapp";
+import { validWebhook, waConfig } from "@/lib/whatsapp";
 import { ingestWebhook, runAssistantTurn, type WebhookPayload } from "@/lib/wa-assistant";
 
 /**
@@ -23,7 +23,7 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   const raw = await req.text();
-  if (!validSignature(raw, req.headers.get("x-hub-signature-256"))) return new Response("Bad signature", { status: 401 });
+  if (!validWebhook(raw, req.headers)) return new Response("Bad signature", { status: 401 });
 
   let payload: WebhookPayload;
   try {
@@ -32,6 +32,19 @@ export async function POST(req: Request) {
     return new Response("Bad JSON", { status: 400 });
   }
   if (payload.object !== "whatsapp_business_account") return new Response("ok");
+
+  // 360dialog wants its answer within moments, so it gets one first and the saving happens right after.
+  if (waConfig().provider === "360dialog") {
+    after(async () => {
+      try {
+        const turns = await ingestWebhook(payload);
+        await Promise.all(turns.map((t) => runAssistantTurn(t.leadId, t.messageId).then((r) => console.log("[wa] turn", t.leadId, JSON.stringify(r)))));
+      } catch (e) {
+        console.error("[wa] webhook handling failed", e);
+      }
+    });
+    return new Response("ok");
+  }
 
   let turns: Awaited<ReturnType<typeof ingestWebhook>>;
   try {

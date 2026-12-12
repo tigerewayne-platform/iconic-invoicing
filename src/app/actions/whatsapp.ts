@@ -4,10 +4,11 @@ import { revalidatePath } from "next/cache";
 import { and, desc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { leads, waMessages } from "@/db/schema";
-import { requireUser } from "@/lib/auth";
+import { requireAdmin, requireUser } from "@/lib/auth";
+import { appUrl } from "@/lib/email";
 import { getLead } from "@/lib/leads";
 import { getSettings } from "@/lib/data";
-import { windowOpen } from "@/lib/whatsapp";
+import { register360Webhook, waConfig, windowOpen } from "@/lib/whatsapp";
 import { assistantReady, runAssistantTurn, sendAndLog } from "@/lib/wa-assistant";
 
 type State = { error?: string; ok?: string } | undefined;
@@ -45,4 +46,18 @@ export async function sendWhatsAppReply(_: State, fd: FormData): Promise<State> 
   const r = await sendAndLog(lead, text, "staff", { userName: user.name });
   revalidatePath(`/leads/${id}`);
   return r.error ? { error: `WhatsApp didn't take it: ${r.error}` } : { ok: "Sent." };
+}
+
+/** Settings button (360dialog only): tells 360dialog to send this number's messages to this app. */
+export async function connect360Webhook(_: State, _fd: FormData): Promise<State> {
+  await requireAdmin();
+  const c = waConfig();
+  if (c.provider !== "360dialog" || !c.d360Key) return { error: "Add D360_API_KEY in Vercel first, then redeploy." };
+  if (c.webhookSecret.length < 16) return { error: "Add WHATSAPP_WEBHOOK_SECRET (16+ random characters) in Vercel first, then redeploy." };
+  try {
+    await register360Webhook(`${appUrl()}/api/public/whatsapp`);
+  } catch (e) {
+    return { error: (e as Error).message };
+  }
+  return { ok: "Connected. Send a WhatsApp to the number from another phone: it should show on Leads within a few seconds." };
 }

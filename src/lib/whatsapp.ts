@@ -8,8 +8,21 @@ import { createHmac, timingSafeEqual } from "crypto";
 
 const env = (k: string) => process.env[k]?.trim() || "";
 
+/**
+ * Two ways in: straight to Meta's Cloud API, or through 360dialog (a Meta partner, needed to keep the
+ * number on the WhatsApp Business app at the same time: "coexistence"). 360dialog passes Meta's
+ * webhooks and API through unchanged, apart from the address, the key header and webhook signing.
+ */
+export type WaProvider = "meta" | "360dialog";
+
 export function waConfig() {
+  const provider: WaProvider = env("WHATSAPP_PROVIDER") === "360dialog" || (env("D360_API_KEY") && !env("WHATSAPP_ACCESS_TOKEN")) ? "360dialog" : "meta";
   return {
+    provider,
+    d360Key: env("D360_API_KEY"),
+    /** 360dialog doesn't sign webhooks: it sends this secret in a header we choose instead. */
+    webhookSecret: env("WHATSAPP_WEBHOOK_SECRET"),
+    d360Base: (env("D360_API_BASE") || "https://waba-v2.360dialog.io").replace(/\/$/, ""),
     token: env("WHATSAPP_ACCESS_TOKEN"),
     phoneNumberId: env("WHATSAPP_PHONE_NUMBER_ID"),
     appSecret: env("WHATSAPP_APP_SECRET"),
@@ -24,7 +37,21 @@ export function waConfig() {
 
 export function waConfigured() {
   const c = waConfig();
+  if (c.provider === "360dialog") return Boolean(c.d360Key && c.webhookSecret.length >= 16);
   return Boolean(c.token && c.phoneNumberId && c.appSecret && c.verifyToken);
+}
+
+export const WEBHOOK_SECRET_HEADER = "x-iconic-webhook-secret";
+
+/** Is this webhook really from Meta (signed body) or 360dialog (our secret header)? */
+export function validWebhook(rawBody: string, headers: Headers) {
+  const c = waConfig();
+  if (c.provider === "360dialog") {
+    const got = Buffer.from(headers.get(WEBHOOK_SECRET_HEADER) ?? "");
+    const want = Buffer.from(c.webhookSecret);
+    return want.length >= 16 && got.length === want.length && timingSafeEqual(got, want);
+  }
+  return validSignature(rawBody, headers.get("x-hub-signature-256"));
 }
 
 /** Checks Meta's X-Hub-Signature-256 header against the raw request body. */
@@ -57,11 +84,22 @@ export class WaError extends Error {
   }
 }
 
-async function call(path: string, body: unknown) {
+function authHeaders(): Record<string, string> {
   const c = waConfig();
-  const res = await fetch(`${c.base}/${c.version}/${path}`, {
+  return c.provider === "360dialog" ? { "D360-API-KEY": c.d360Key } : { Authorization: `Bearer ${c.token}` };
+}
+
+/** Where a Graph path goes: Meta wants /{version}/{phone id}/messages, 360dialog just /messages. */
+function apiUrl(path: string) {
+  const c = waConfig();
+  if (c.provider === "360dialog") return `${c.d360Base}/${path.replace(/^[^/]*\/messages$/, "messages")}`;
+  return `${c.base}/${c.version}/${path}`;
+}
+
+async function call(path: string, body: unknown) {
+  const res = await fetch(apiUrl(path), {
     method: "POST",
-    headers: { Authorization: `Bearer ${c.token}`, "Content-Type": "application/json" },
+    headers: { ...authHeaders(), "Content-Type": "application/json" },
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(15000),
   });
@@ -116,10 +154,12 @@ export async function markReadTyping(messageId: string) {
 export async function fetchMedia(mediaId: string, maxBytes = 15 * 1024 * 1024): Promise<{ mime: string; data: Buffer } | null> {
   const c = waConfig();
   try {
-    const metaRes = await fetch(`${c.base}/${c.version}/${mediaId}`, { headers: { Authorization: `Bearer ${c.token}` }, signal: AbortSignal.timeout(10000) });
+    const metaRes = await fetch(apiUrl(mediaId), { headers: authHeaders(), signal: AbortSignal.timeout(10000) });
     const meta = (await metaRes.json()) as { url?: string; mime_type?: string; file_size?: number };
     if (!meta.url || (meta.file_size ?? 0) > maxBytes) return null;
-    const file = await fetch(meta.url, { headers: { Authorization: `Bearer ${c.token}` }, signal: AbortSignal.timeout(20000) });
+    // 360dialog serves Meta's media through its own host.
+    const fileUrl = c.provider === "360dialog" ? meta.url.replace(/^https:\/\/lookaside\.fbsbx\.com/, c.d360Base) : meta.url;
+    const file = await fetch(fileUrl, { headers: authHeaders(), signal: AbortSignal.timeout(20000) });
     if (!file.ok) return null;
     const data = Buffer.from(await file.arrayBuffer());
     if (data.length > maxBytes) return null;
@@ -133,4 +173,16 @@ export async function fetchMedia(mediaId: string, maxBytes = 15 * 1024 * 1024): 
 /** True while free-form replies are allowed (24 hours after the client's last message). */
 export function windowOpen(lastInbound: Date | null | undefined, now = Date.now()) {
   return Boolean(lastInbound && now - lastInbound.getTime() < 24 * 3600 * 1000 - 60 * 1000);
+}
+
+/** 360dialog only: points the number's webhooks at this app, with our secret header. */
+export async function register360Webhook(url: string) {
+  const c = waConfig();
+  const res = await fetch(`${c.d360Base}/v1/configs/webhook`, {
+    method: "POST",
+    headers: { "D360-API-KEY": c.d360Key, "Content-Type": "application/json" },
+    body: JSON.stringify({ url, headers: { [WEBHOOK_SECRET_HEADER]: c.webhookSecret } }),
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!res.ok) throw new WaError(`360dialog said ${res.status}: ${(await res.text()).slice(0, 200)}`);
 }
